@@ -1,24 +1,15 @@
 import { cn } from "cn";
 import { CircleCheckIcon, CircleIcon, ExternalLinkIcon } from "lucide-react";
-import type {
-  IJourneyLesson,
-  TLessonType,
-} from "@/components/phase-list/journey.types";
+import type { IJourneyLesson } from "@/components/phase-list/journey.types";
 import { XpAmount } from "@/components/xp-amount/xp-amount";
 import { formatShortDay } from "@/lib/calendar-day";
 import { formatStudyTime } from "@/lib/format-study-time";
 import { isHttpsUrl } from "@/lib/is-https-url";
+import { LESSON_TYPE_LABEL } from "@/lib/lesson-type-label";
 
 export interface ILessonRowProps {
   lesson: IJourneyLesson;
 }
-
-const TYPE_LABEL: Record<TLessonType, string> = {
-  video: "Vídeo",
-  text: "Texto",
-  link: "Link",
-  quiz: "Questionário",
-};
 
 /**
  * The completion control and the link to the original platform are separate
@@ -57,7 +48,7 @@ export function LessonRow({ lesson }: ILessonRowProps) {
           {lesson.title}
         </p>
         <p className="flex flex-wrap items-center gap-x-1.5 text-muted-foreground text-xs">
-          <span>{TYPE_LABEL[lesson.type]}</span>
+          <span>{LESSON_TYPE_LABEL[lesson.type]}</span>
           {duration ? <Dot /> : null}
           {duration ? <span>{duration}</span> : null}
           <Dot />
