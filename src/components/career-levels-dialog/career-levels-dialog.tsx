@@ -93,8 +93,10 @@ export function CareerLevelsDialog({
                     <span className="sr-only">, {level.track}</span>
                   </p>
                   <p className="text-muted-foreground text-xs">
-                    {opensTrack ? `${level.track} · ` : null}≈{" "}
-                    {formatStudyTime(Math.round(level.minXp / 60) * 60)} de aula
+                    {opensTrack ? `${level.track} · ` : null}
+                    {level.minXp === 0
+                      ? "ponto de partida"
+                      : `≈ ${formatStudyTime(Math.round(level.minXp / 60) * 60)} de aula`}
                   </p>
                   <LevelStatus status={status} xpToNext={xpToNext} />
                 </div>
