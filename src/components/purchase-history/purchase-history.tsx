@@ -28,6 +28,7 @@ const PROBLEM: Partial<Record<TPurchaseCancellationState["status"], string>> = {
   cancellation_closed:
     "O dia da compra acabou, então ela não pode mais ser cancelada.",
   already_cancelled: "Esta compra já tinha sido cancelada.",
+  rest_day_used: "Este dia de descanso já foi usado.",
   purchase_not_found: "Esta compra não foi encontrada.",
   failed: "Não foi possível cancelar a compra. Tente de novo.",
 };
