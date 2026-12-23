@@ -1,7 +1,17 @@
 "use client";
 
 import { cn } from "cn";
-import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
+import {
+  type KeyboardEvent,
+  memo,
+  type RefObject,
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
 import { addDays, formatLongDay } from "@/lib/calendar-day";
 
@@ -62,13 +72,16 @@ export function ConsistencyPanel({
   label = "Constância",
   className,
 }: IConsistencyPanelProps) {
-  const weekColumns = buildConsistencyWeeks(days, today, weeks);
-  const cells = new Map<string, TConsistencyCell>();
-  for (const week of weekColumns) {
-    for (const { cell } of week.slots) {
-      if (cell) cells.set(cell.date, cell);
+  const { weekColumns, cells } = useMemo(() => {
+    const weekColumns = buildConsistencyWeeks(days, today, weeks);
+    const cells = new Map<string, TConsistencyCell>();
+    for (const week of weekColumns) {
+      for (const { cell } of week.slots) {
+        if (cell) cells.set(cell.date, cell);
+      }
     }
-  }
+    return { weekColumns, cells };
+  }, [days, today, weeks]);
 
   const [activeDate, setActiveDate] = useState(today);
   const [hoveredDate, setHoveredDate] = useState<string | null>(null);
@@ -85,7 +98,7 @@ export function ConsistencyPanel({
   const shownDate = hoveredDate ?? activeDate;
   const shown = cells.get(shownDate) ?? cells.get(today);
 
-  function handleKeyDown(event: KeyboardEvent, date: string) {
+  const handleKeyDown = useCallback((event: KeyboardEvent, date: string) => {
     const step = KEY_STEP[event.key];
     if (step === undefined) return;
 
@@ -97,7 +110,7 @@ export function ConsistencyPanel({
     setActiveDate(target);
     setHoveredDate(null);
     button.focus();
-  }
+  }, []);
 
   return (
     <div className={cn("flex flex-col gap-3", className)}>
@@ -150,31 +163,14 @@ export function ConsistencyPanel({
             {weekColumns.flatMap((week) =>
               week.slots.map(({ date, cell }) =>
                 cell ? (
-                  <button
+                  <DayButton
                     key={cell.date}
-                    ref={(element) => {
-                      if (element) buttons.current.set(cell.date, element);
-                      else buttons.current.delete(cell.date);
-                    }}
-                    type="button"
-                    tabIndex={cell.date === activeDate ? 0 : -1}
-                    aria-label={describeConsistencyDay(cell)}
-                    {...dayDataAttributes(cell)}
-                    className={cn(
-                      "aspect-square w-full rounded-[3px] outline-none transition-[filter] hover:brightness-125 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-1",
-                      cell.isStudyDay || !cell.isRestDay
-                        ? LEVEL_CLASS[consistencyLevel(cell)]
-                        : REST_DAY_CLASS,
-                      cell.isFuture ? "opacity-70" : null,
-                      cell.isToday
-                        ? "outline-1 outline-foreground outline-offset-1"
-                        : null,
-                    )}
-                    onClick={() => setActiveDate(cell.date)}
-                    onFocus={() => setActiveDate(cell.date)}
-                    onPointerEnter={() => setHoveredDate(cell.date)}
-                    onPointerLeave={() => setHoveredDate(null)}
-                    onKeyDown={(event) => handleKeyDown(event, cell.date)}
+                    cell={cell}
+                    isActive={cell.date === activeDate}
+                    buttons={buttons}
+                    onActivate={setActiveDate}
+                    onHover={setHoveredDate}
+                    onKeyDown={handleKeyDown}
                   />
                 ) : (
                   <span
@@ -212,6 +208,55 @@ export function ConsistencyPanel({
     </div>
   );
 }
+
+interface IDayButtonProps {
+  cell: TConsistencyCell;
+  isActive: boolean;
+  /** Where each day's button registers itself, so the arrow keys can focus it. */
+  buttons: RefObject<Map<string, HTMLButtonElement>>;
+  onActivate: (date: string) => void;
+  onHover: (date: string | null) => void;
+  onKeyDown: (event: KeyboardEvent, date: string) => void;
+}
+
+/**
+ * Memoized because a year holds about 370 of these: moving the pointer or the
+ * focus must only render the days that changed. Keep every prop stable.
+ */
+const DayButton = memo(function DayButton({
+  cell,
+  isActive,
+  buttons,
+  onActivate,
+  onHover,
+  onKeyDown,
+}: IDayButtonProps) {
+  return (
+    <button
+      ref={(element) => {
+        if (element) buttons.current.set(cell.date, element);
+        else buttons.current.delete(cell.date);
+      }}
+      type="button"
+      tabIndex={isActive ? 0 : -1}
+      aria-label={describeConsistencyDay(cell)}
+      {...dayDataAttributes(cell)}
+      className={cn(
+        "aspect-square w-full rounded-[3px] outline-none transition-[filter] hover:brightness-125 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-1",
+        cell.isStudyDay || !cell.isRestDay
+          ? LEVEL_CLASS[consistencyLevel(cell)]
+          : REST_DAY_CLASS,
+        cell.isFuture ? "opacity-70" : null,
+        cell.isToday ? "outline-1 outline-foreground outline-offset-1" : null,
+      )}
+      onClick={() => onActivate(cell.date)}
+      onFocus={() => onActivate(cell.date)}
+      onPointerEnter={() => onHover(cell.date)}
+      onPointerLeave={() => onHover(null)}
+      onKeyDown={(event) => onKeyDown(event, cell.date)}
+    />
+  );
+});
 
 function ConsistencyLegend() {
   return (

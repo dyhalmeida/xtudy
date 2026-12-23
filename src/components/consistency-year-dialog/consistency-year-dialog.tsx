@@ -29,21 +29,6 @@ export function ConsistencyYearDialog({
   days,
   today,
 }: IConsistencyYearDialogProps) {
-  const { firstDay, lastDay } = consistencyWindow(today, YEAR_WEEKS);
-  const marked = days
-    .filter(
-      (day) =>
-        day.date >= firstDay &&
-        day.date <= lastDay &&
-        (day.isStudyDay || day.isRestDay),
-    )
-    .toSorted((a, b) => b.date.localeCompare(a.date));
-  const studyDays = marked.filter((day) => day.isStudyDay && day.date <= today);
-  const studyMinutes = studyDays.reduce(
-    (sum, day) => sum + day.studyMinutes,
-    0,
-  );
-
   return (
     <Dialog>
       <DialogTrigger
@@ -66,72 +51,98 @@ export function ConsistencyYearDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <dl className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
-          <div className="flex gap-1.5">
-            <dt className="sr-only">Dias de estudo</dt>
-            <dd className="font-semibold tabular-nums">
-              {studyDays.length === 1
-                ? "1 dia de estudo"
-                : `${studyDays.length} dias de estudo`}
-            </dd>
-          </div>
-          <div className="flex gap-1.5">
-            <dt className="text-muted-foreground">Tempo de estudo</dt>
-            <dd className="font-semibold tabular-nums">
-              {formatStudyTime(studyMinutes)}
-            </dd>
-          </div>
-        </dl>
-
-        <ConsistencyPanel
-          days={days}
-          today={today}
-          weeks={YEAR_WEEKS}
-          label="Constância no ano"
-        />
-
-        <details className="group/table">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 font-medium text-accent-foreground text-sm outline-none focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
-            Ver como tabela
-            <ChevronRightIcon
-              aria-hidden="true"
-              className="size-4 transition-transform group-open/table:rotate-90"
-            />
-          </summary>
-          <div className="mt-2 max-h-72 overflow-y-auto rounded-lg border">
-            <table className="w-full text-left text-sm">
-              <caption className="sr-only">Dias com estudo ou descanso</caption>
-              <thead className="sticky top-0 bg-popover text-muted-foreground text-xs">
-                <tr>
-                  <th scope="col" className="px-3 py-2 font-medium">
-                    Dia
-                  </th>
-                  <th scope="col" className="px-3 py-2 font-medium">
-                    Tempo de estudo
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y">
-                {marked.map((day) => (
-                  <tr key={day.date}>
-                    <td className="px-3 py-2">{formatLongDay(day.date)}</td>
-                    <td className="px-3 py-2 tabular-nums">
-                      {describeDayValue({
-                        ...day,
-                        isToday: day.date === today,
-                        isFuture: day.date > today,
-                      })}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <p className="mt-2 text-muted-foreground text-xs">
-            Dias sem estudo e sem descanso ficam fora da tabela.
-          </p>
-        </details>
+        <YearDetails days={days} today={today} />
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** Its own component so the year is only worked out once the dialog opens. */
+function YearDetails({ days, today }: IConsistencyYearDialogProps) {
+  const { firstDay, lastDay } = consistencyWindow(today, YEAR_WEEKS);
+  const marked: IConsistencyDay[] = [];
+  let studyDayCount = 0;
+  let studyMinutes = 0;
+
+  for (const day of days) {
+    if (day.date < firstDay || day.date > lastDay) continue;
+    if (!day.isStudyDay && !day.isRestDay) continue;
+
+    marked.push(day);
+    if (day.isStudyDay && day.date <= today) {
+      studyDayCount += 1;
+      studyMinutes += day.studyMinutes;
+    }
+  }
+  marked.sort((a, b) => b.date.localeCompare(a.date));
+
+  return (
+    <>
+      <dl className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
+        <div className="flex gap-1.5">
+          <dt className="sr-only">Dias de estudo</dt>
+          <dd className="font-semibold tabular-nums">
+            {studyDayCount === 1
+              ? "1 dia de estudo"
+              : `${studyDayCount} dias de estudo`}
+          </dd>
+        </div>
+        <div className="flex gap-1.5">
+          <dt className="text-muted-foreground">Tempo de estudo</dt>
+          <dd className="font-semibold tabular-nums">
+            {formatStudyTime(studyMinutes)}
+          </dd>
+        </div>
+      </dl>
+
+      <ConsistencyPanel
+        days={days}
+        today={today}
+        weeks={YEAR_WEEKS}
+        label="Constância no ano"
+      />
+
+      <details className="group/table">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 font-medium text-accent-foreground text-sm outline-none focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+          Ver como tabela
+          <ChevronRightIcon
+            aria-hidden="true"
+            className="size-4 transition-transform group-open/table:rotate-90"
+          />
+        </summary>
+        <div className="mt-2 max-h-72 overflow-y-auto rounded-lg border">
+          <table className="w-full text-left text-sm">
+            <caption className="sr-only">Dias com estudo ou descanso</caption>
+            <thead className="sticky top-0 bg-popover text-muted-foreground text-xs">
+              <tr>
+                <th scope="col" className="px-3 py-2 font-medium">
+                  Dia
+                </th>
+                <th scope="col" className="px-3 py-2 font-medium">
+                  Tempo de estudo
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y">
+              {marked.map((day) => (
+                <tr key={day.date}>
+                  <td className="px-3 py-2">{formatLongDay(day.date)}</td>
+                  <td className="px-3 py-2 tabular-nums">
+                    {describeDayValue({
+                      ...day,
+                      isToday: day.date === today,
+                      isFuture: day.date > today,
+                    })}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="mt-2 text-muted-foreground text-xs">
+          Dias sem estudo e sem descanso ficam fora da tabela.
+        </p>
+      </details>
+    </>
   );
 }

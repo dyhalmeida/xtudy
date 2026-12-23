@@ -21,12 +21,13 @@ export interface ICourseCardProps {
 
 export function CourseCard({ course, className }: ICourseCardProps) {
   const lessons = course.modules.flatMap((module) => module.lessons);
-  const completed = lessons.filter((lesson) => lesson.isCompleted).length;
-  const minutes = lessons.reduce(
-    (sum, lesson) =>
-      lesson.type === "video" ? sum + (lesson.durationMinutes ?? 0) : sum,
-    0,
-  );
+  let completed = 0;
+  let minutes = 0;
+  for (const lesson of lessons) {
+    if (lesson.isCompleted) completed += 1;
+    if (lesson.type === "video") minutes += lesson.durationMinutes ?? 0;
+  }
+
   const modulesLabel =
     course.modules.length === 1
       ? "1 módulo"
