@@ -1,0 +1,27 @@
+pre-commit:
+  parallel: false
+  jobs:
+    - name: biome
+      glob: "*.{js,jsx,ts,tsx,mjs,cjs,mts,cts,json,jsonc,css,md,yml,yaml}"
+      run: pnpm exec biome check --write --no-errors-on-unmatched --files-ignore-unknown=true {staged_files}
+      stage_fixed: true
+    - name: eslint (vitest)
+      glob: "*.{test,spec}.{ts,tsx}"
+      run: pnpm exec eslint --max-warnings=0 {staged_files}
+
+pre-push:
+  parallel: true
+  jobs:
+    - name: biome
+      run: pnpm lint:biome
+    - name: eslint (vitest)
+      run: pnpm lint:eslint
+    # Both write to .next/types, so they must not run at the same time.
+    - name: typecheck and test
+      group:
+        piped: true
+        jobs:
+          - name: typecheck
+            run: pnpm typecheck
+          - name: test
+            run: pnpm test
