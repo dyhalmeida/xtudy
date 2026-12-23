@@ -83,24 +83,19 @@ export async function readCourse(
       .orderBy(asc(courseModule.position)),
   ]);
 
-  const outlineModules = modules.map(({ sectionId, position, ...row }) => ({
-    sectionId,
-    module: { ...row, number: position + 1 },
-  }));
+  // One pass over the Modules, kept in order inside each section.
+  const modulesBySection = new Map<string | null, CourseOutlineModule[]>();
+  for (const { sectionId, position, ...row } of modules) {
+    const list = modulesBySection.get(sectionId) ?? [];
+    list.push({ ...row, number: position + 1 });
+    modulesBySection.set(sectionId, list);
+  }
   const outlineSections: CourseOutlineSection[] =
     sections.length === 0
-      ? [
-          {
-            id: null,
-            title: null,
-            modules: outlineModules.map((item) => item.module),
-          },
-        ]
+      ? [{ id: null, title: null, modules: modulesBySection.get(null) ?? [] }]
       : sections.map((section) => ({
           ...section,
-          modules: outlineModules
-            .filter((item) => item.sectionId === section.id)
-            .map((item) => item.module),
+          modules: modulesBySection.get(section.id) ?? [],
         }));
 
   let lessons = 0;

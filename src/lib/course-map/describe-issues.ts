@@ -28,13 +28,20 @@ const FIELD_LABEL: Record<string, string> = {
 const TEXT_FIELDS = new Set(["sourceId", "title", "url", "group"]);
 const LIST_FIELDS = new Set(["sections", "modules", "lessons", "moduleIds"]);
 
+const LESSON_KEYS = ["sourceId", "title", "url", "group", "type"];
 const ALLOWED_KEYS = {
-  root: ["schemaVersion", "completeness", "course", "sections", "modules"],
-  course: ["sourceId", "title", "url"],
-  section: ["sourceId", "title", "moduleIds"],
-  module: ["sourceId", "title", "lessons"],
-  lesson: ["sourceId", "title", "url", "group", "type"],
-  video: ["sourceId", "title", "url", "group", "type", "durationSeconds"],
+  root: new Set([
+    "schemaVersion",
+    "completeness",
+    "course",
+    "sections",
+    "modules",
+  ]),
+  course: new Set(["sourceId", "title", "url"]),
+  section: new Set(["sourceId", "title", "moduleIds"]),
+  module: new Set(["sourceId", "title", "lessons"]),
+  lesson: new Set(LESSON_KEYS),
+  video: new Set([...LESSON_KEYS, "durationSeconds"]),
 };
 
 /**
@@ -171,7 +178,7 @@ function describeUnknownKeys(path: Path, value: unknown): string {
   if (!isRecord(value)) return "Contém campos que o formato não aceita.";
 
   const allowed = allowedKeysAt(path, value);
-  const unknown = Object.keys(value).filter((key) => !allowed.includes(key));
+  const unknown = Object.keys(value).filter((key) => !allowed.has(key));
   if (
     unknown.length === 1 &&
     unknown[0] === "durationSeconds" &&
@@ -187,7 +194,10 @@ function describeUnknownKeys(path: Path, value: unknown): string {
     : `Campos não permitidos: ${names}.`;
 }
 
-function allowedKeysAt(path: Path, value: Record<string, unknown>): string[] {
+function allowedKeysAt(
+  path: Path,
+  value: Record<string, unknown>,
+): ReadonlySet<string> {
   if (path.length === 0) return ALLOWED_KEYS.root;
   if (path.length === 1 && path[0] === "course") return ALLOWED_KEYS.course;
   if (path.length === 2 && path[0] === "sections") return ALLOWED_KEYS.section;
@@ -195,7 +205,7 @@ function allowedKeysAt(path: Path, value: Record<string, unknown>): string[] {
   if (path.length === 4 && path[2] === "lessons") {
     return value.type === "video" ? ALLOWED_KEYS.video : ALLOWED_KEYS.lesson;
   }
-  return [];
+  return new Set();
 }
 
 function named(kind: string, index: number, item: unknown): string {

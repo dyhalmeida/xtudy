@@ -12,9 +12,7 @@ const NOUNS: [LessonType, string, string][] = [
 export function formatLessonTypeCounts(
   counts: Record<LessonType, number>,
 ): string {
-  return NOUNS.filter(([type]) => counts[type] > 0)
-    .map(([type, singular, plural]) =>
-      formatCount(counts[type], singular, plural),
-    )
-    .join(" · ");
+  return NOUNS.flatMap(([type, singular, plural]) =>
+    counts[type] > 0 ? [formatCount(counts[type], singular, plural)] : [],
+  ).join(" · ");
 }
