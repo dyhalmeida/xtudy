@@ -130,6 +130,7 @@ export async function importCourseMapFile(
       status: "updated",
       update: trimChanges({
         courseId: result.courseId,
+        archived: result.archived,
         title:
           result.changes.course.previousTitle ?? result.changes.course.title,
         changes: result.changes,
@@ -174,6 +175,7 @@ function trimChanges(update: CourseUpdatePreview): TCourseChangesData {
   return {
     courseId: update.courseId,
     title: update.title,
+    archived: update.archived,
     completeness: changes.completeness,
     course: changes.course,
     hasChanges: changes.hasChanges,

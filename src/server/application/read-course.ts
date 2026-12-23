@@ -5,6 +5,7 @@ import {
   courseModule,
   courseSection,
   lesson,
+  lessonCompletion,
 } from "@/server/db/schema";
 import { isCatalogId } from "./catalog-ids";
 import type { Learner } from "./learner";
@@ -41,6 +42,13 @@ export type CourseOutline = {
   title: string;
   url: string;
   host: string;
+  /** The Learner archived the Course: it is out of the Catalog list. */
+  archived: boolean;
+  /**
+   * Lessons completed in this Course. Above zero the Course can be archived
+   * but not deleted.
+   */
+  completedLessons: number;
   modules: number;
   lessons: number;
   videoDurationSeconds: number;
@@ -58,14 +66,19 @@ export async function readCourse(
   if (!isCatalogId(input.courseId)) return null;
 
   const [found] = await db
-    .select({ id: course.id, title: course.title, url: course.url })
+    .select({
+      id: course.id,
+      title: course.title,
+      url: course.url,
+      archivedAt: course.archivedAt,
+    })
     .from(course)
     .where(
       and(eq(course.id, input.courseId), eq(course.learnerId, learner.id)),
     );
   if (!found) return null;
 
-  const [sections, modules] = await Promise.all([
+  const [sections, modules, completions] = await Promise.all([
     db
       .select({ id: courseSection.id, title: courseSection.title })
       .from(courseSection)
@@ -87,6 +100,11 @@ export async function readCourse(
       .where(eq(courseModule.courseId, found.id))
       .groupBy(courseModule.id)
       .orderBy(asc(courseModule.position)),
+    db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(lessonCompletion)
+      .innerJoin(lesson, eq(lesson.id, lessonCompletion.lessonId))
+      .where(eq(lesson.courseId, found.id)),
   ]);
 
   // One pass over the Modules, kept in order inside each section.
@@ -130,9 +148,12 @@ export async function readCourse(
     videosWithoutDuration += row.videosWithoutDuration;
   }
 
+  const { archivedAt, ...courseColumns } = found;
   return {
-    ...found,
+    ...courseColumns,
     host: new URL(found.url).host,
+    archived: archivedAt !== null,
+    completedLessons: completions[0]?.count ?? 0,
     modules: modules.length,
     lessons,
     videoDurationSeconds,

@@ -44,6 +44,14 @@ import {
 } from "./import-course-map";
 import type { Learner } from "./learner";
 import {
+  type ArchiveCourseResult,
+  archiveCourse,
+  type DeleteCourseResult,
+  deleteCourse,
+  type RestoreCourseResult,
+  restoreCourse,
+} from "./manage-courses";
+import {
   type ActivateJourneyResult,
   activateJourney,
   type DeleteJourneyResult,
@@ -58,7 +66,12 @@ import {
 import { type Profile, readProfile } from "./profile";
 import { purchaseReward, type RewardPurchaseResult } from "./purchase-reward";
 import { type ActiveJourney, readActiveJourney } from "./read-active-journey";
-import { type CatalogCourse, readCatalog } from "./read-catalog";
+import {
+  type ArchivedCourse,
+  type CatalogCourse,
+  readArchivedCourses,
+  readCatalog,
+} from "./read-catalog";
 import { type Consistency, readConsistency } from "./read-consistency";
 import { type CourseOutline, readCourse } from "./read-course";
 import {
@@ -92,6 +105,25 @@ export type Application = {
     input: CourseMapImportInput,
   ) => Promise<CourseMapImportResult>;
   readCatalog: (learner: Learner, now: Date) => Promise<CatalogCourse[]>;
+  readArchivedCourses: (
+    learner: Learner,
+    now: Date,
+  ) => Promise<ArchivedCourse[]>;
+  archiveCourse: (
+    learner: Learner,
+    now: Date,
+    input: { courseId: string },
+  ) => Promise<ArchiveCourseResult>;
+  restoreCourse: (
+    learner: Learner,
+    now: Date,
+    input: { courseId: string },
+  ) => Promise<RestoreCourseResult>;
+  deleteCourse: (
+    learner: Learner,
+    now: Date,
+    input: { courseId: string },
+  ) => Promise<DeleteCourseResult>;
   readCourse: (
     learner: Learner,
     now: Date,
@@ -210,6 +242,14 @@ export function createApplication(db: Database): Application {
     importCourseMap: (learner, now, input) =>
       importCourseMap(db, learner, now, input),
     readCatalog: (learner, now) => readCatalog(db, learner, now),
+    readArchivedCourses: (learner, now) =>
+      readArchivedCourses(db, learner, now),
+    archiveCourse: (learner, now, input) =>
+      archiveCourse(db, learner, now, input),
+    restoreCourse: (learner, now, input) =>
+      restoreCourse(db, learner, now, input),
+    deleteCourse: (learner, now, input) =>
+      deleteCourse(db, learner, now, input),
     readCourse: (learner, now, input) => readCourse(db, learner, now, input),
     readCourseModule: (learner, now, input) =>
       readCourseModule(db, learner, now, input),

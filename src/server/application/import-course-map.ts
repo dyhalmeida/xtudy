@@ -31,6 +31,8 @@ export type CourseMapImportResult =
   | {
       status: "updated";
       courseId: string;
+      /** The Course is archived and stays archived. */
+      archived: boolean;
       changes: CourseChanges;
       /** Modules the re-import added, which no Journey holds yet. */
       newModules: { id: string; title: string }[];
@@ -67,7 +69,7 @@ export async function importCourseMap(
   );
   if (existing) {
     if (input.previewed === "new_course") return { status: "preview_outdated" };
-    return updateCourse(db, learner, now, existing.id, read.map);
+    return updateCourse(db, learner, now, existing, read.map);
   }
   if (input.previewed === "update") return { status: "preview_outdated" };
 
@@ -85,7 +87,7 @@ export async function importCourseMap(
     if (raced && input.previewed === "new_course") {
       return { status: "preview_outdated" };
     }
-    if (raced) return updateCourse(db, learner, now, raced.id, read.map);
+    if (raced) return updateCourse(db, learner, now, raced, read.map);
     throw error;
   }
 }
@@ -94,11 +96,20 @@ async function updateCourse(
   db: Database,
   learner: Learner,
   now: Date,
-  courseId: string,
+  existing: { id: string; archived: boolean },
   map: CourseMap,
 ): Promise<CourseMapImportResult> {
-  const applied = await applyCourseUpdate(db, learner, now, courseId, map);
-  return { status: "updated", courseId, ...applied };
+  const applied = await applyCourseUpdate(db, learner, now, existing.id, map);
+  // An archived Course stays archived and out of the module picker, so its new
+  // Modules are not offered to the Journey. They are in the Catalog for when
+  // the Learner restores it.
+  return {
+    status: "updated",
+    courseId: existing.id,
+    archived: existing.archived,
+    ...applied,
+    newModules: existing.archived ? [] : applied.newModules,
+  };
 }
 
 async function saveCourse(

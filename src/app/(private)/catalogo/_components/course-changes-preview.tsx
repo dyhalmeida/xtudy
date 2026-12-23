@@ -17,6 +17,8 @@ export type TCourseChangesData = {
   courseId: string;
   /** The Course's title in the Catalog before the re-import. */
   title: string;
+  /** The Course is archived: the re-import updates it and it stays archived. */
+  archived: boolean;
   completeness: CourseChanges["completeness"];
   course: CourseChanges["course"];
   hasChanges: boolean;
@@ -76,6 +78,13 @@ export function CourseChangesPreview({
           ? " Mapa parcial: os módulos que ele não traz ficam como estão."
           : null}
       </p>
+
+      {update.archived ? (
+        <p className="rounded-lg bg-muted px-3 py-2 text-sm">
+          Este curso está arquivado e continua arquivado depois da atualização.
+          Para voltar a vê-lo no catálogo, restaure o curso na página dele.
+        </p>
+      ) : null}
 
       {update.hasChanges ? null : (
         <p className="font-medium">Nada mudou desde a última importação.</p>
