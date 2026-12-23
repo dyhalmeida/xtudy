@@ -47,3 +47,13 @@ Commits must follow the \[Conventional Commits\]([https://www.conventionalcommit
 **PR Titles:** Always follow \[Conventional Commits\]([https://www.conventionalcommits.org/](https://www.conventionalcommits.org/)) format.
 
 **Language:** Always use English for all written content.
+
+## Agent skills
+
+### Issue tracker
+
+Issues and specs are tracked in GitHub Issues (`dyhalmeida/xtudy`) via the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Domain docs
+
+Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root, created lazily. See `docs/agents/domain.md`.
