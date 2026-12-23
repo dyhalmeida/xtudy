@@ -26,6 +26,7 @@ import {
   type CourseModuleDetail,
   readCourseModule,
 } from "./read-course-module";
+import { readStore, type Store } from "./read-store";
 import { type LearnerXp, readXp } from "./read-xp";
 
 /**
@@ -71,6 +72,7 @@ export type Application = {
     input: LessonCompletionInput,
   ) => Promise<LessonCompletionResult>;
   readXp: (learner: Learner, now: Date) => Promise<LearnerXp>;
+  readStore: (learner: Learner, now: Date) => Promise<Store>;
 };
 
 export function createApplication(db: Database): Application {
@@ -90,5 +92,6 @@ export function createApplication(db: Database): Application {
     completeLesson: (learner, now, input) =>
       completeLesson(db, learner, now, input),
     readXp: (learner, now) => readXp(db, learner, now),
+    readStore: (learner, now) => readStore(db, learner, now),
   };
 }
