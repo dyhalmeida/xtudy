@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
-import { lessonProgress } from "@/components/phase-list/lesson-progress";
+import { modulesProgress } from "@/components/phase-list/lesson-progress";
 import { PhaseList } from "@/components/phase-list/phase-list";
 import { buttonVariants } from "@/components/ui/button";
 import { formatCount } from "@/lib/format-count";
@@ -72,11 +72,8 @@ function NoJourney() {
 
 function ActiveJourneyView({ journey }: { journey: ActiveJourney }) {
   const phases = toJourneyPhases(journey);
-  const lessons = phases.flatMap((phase) =>
-    phase.modules.flatMap((module) => module.lessons),
-  );
-  const modules = phases.reduce((sum, phase) => sum + phase.modules.length, 0);
-  const { totalMinutes } = lessonProgress(lessons);
+  const modules = phases.flatMap((phase) => phase.modules);
+  const { totalLessons, totalMinutes } = modulesProgress(modules);
 
   return (
     <>
@@ -103,8 +100,8 @@ function ActiveJourneyView({ journey }: { journey: ActiveJourney }) {
             </h2>
             <p className="font-semibold tabular-nums">
               {formatCount(phases.length, "fase", "fases")} ·{" "}
-              {formatCount(modules, "módulo", "módulos")} ·{" "}
-              {formatCount(lessons.length, "aula", "aulas")}
+              {formatCount(modules.length, "módulo", "módulos")} ·{" "}
+              {formatCount(totalLessons, "aula", "aulas")}
             </p>
             <p className="text-muted-foreground text-sm tabular-nums">
               {formatStudyTime(totalMinutes)} de vídeo com duração conhecida

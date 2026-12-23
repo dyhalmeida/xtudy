@@ -8,30 +8,36 @@ const JOURNEY: ActiveJourney = {
   phases: ["Fundamentos", "Prática"].map((title, index) => ({
     id: `p${index}`,
     title,
+    current: index === 0,
     modules: [
       {
         id: `m${index}`,
         title: `Módulo ${index}`,
         courseId: "c",
         courseTitle: "Curso",
-        lessons: [
-          {
-            id: `l${index}`,
-            title: "Aula",
-            type: "video",
-            url: "https://cursos.exemplo.test/a",
-            group: "Grupo 1",
-            durationSeconds: 150,
-          },
-          {
-            id: `t${index}`,
-            title: "Texto",
-            type: "text",
-            url: "https://cursos.exemplo.test/b",
-            group: null,
-            durationSeconds: null,
-          },
-        ],
+        lessonCount: 2,
+        videoDurationSeconds: 150,
+        lessons:
+          index === 1
+            ? null
+            : [
+                {
+                  id: `l${index}`,
+                  title: "Aula",
+                  type: "video",
+                  url: "https://cursos.exemplo.test/a",
+                  group: "Grupo 1",
+                  durationSeconds: 150,
+                },
+                {
+                  id: `t${index}`,
+                  title: "Texto",
+                  type: "text",
+                  url: "https://cursos.exemplo.test/b",
+                  group: null,
+                  durationSeconds: null,
+                },
+              ],
       },
     ],
   })),
@@ -58,5 +64,18 @@ describe("toJourneyPhases", () => {
       expect.objectContaining({ durationMinutes: null, group: null }),
     ]);
     expect(first?.modules[0]?.courseTitle).toBe("Curso");
+  });
+
+  it("collapses the Modules whose Lessons were not loaded, with a link to them", () => {
+    const [, second] = toJourneyPhases(JOURNEY);
+
+    expect(second?.modules[0]).toMatchObject({
+      lessons: [],
+      collapsed: {
+        lessonCount: 2,
+        totalMinutes: 3,
+        href: "/catalogo/cursos/c/modulos/m1",
+      },
+    });
   });
 });

@@ -54,32 +54,43 @@ describe("createDefaultJourney", () => {
         title: phase.title,
         modules: phase.modules.map((module) => ({
           title: module.title,
-          lessons: module.lessons.map((lesson) => lesson.title),
+          lessonCount: module.lessonCount,
         })),
       })),
     ).toEqual([
       {
         title: "Fundamentos",
         modules: [
-          { title: "Olhando para o céu", lessons: expect.any(Array) },
-          { title: "Ferramentas do observador", lessons: expect.any(Array) },
+          { title: "Olhando para o céu", lessonCount: 3 },
+          { title: "Ferramentas do observador", lessonCount: 2 },
         ],
       },
       {
         title: "Prática",
-        modules: [
-          {
-            title: "Primeira noite de observação",
-            lessons: expect.any(Array),
-          },
-        ],
+        modules: [{ title: "Primeira noite de observação", lessonCount: 2 }],
       },
     ]);
+    expect(active?.phases[0]?.modules[0]?.videoDurationSeconds).toBe(1535);
     expect(active?.phases[0]?.modules[0]?.lessons).toHaveLength(3);
-    expect(active?.phases[0]?.modules[0]?.lessons[0]).toMatchObject({
+    expect(active?.phases[0]?.modules[0]?.lessons?.[0]).toMatchObject({
       type: "video",
       url: expect.stringMatching(/^https:\/\/cursos\.exemplo\.test\//),
     });
+  });
+
+  it("loads the Lessons of the current Phase only", async () => {
+    const learner = await registerLearner(connection.db);
+    const courseId = await importCourse(learner);
+
+    await startJourney(learner, courseId);
+    const active = await app.readActiveJourney(learner, now);
+
+    expect(active?.phases.map((phase) => phase.current)).toEqual([true, false]);
+    expect(
+      active?.phases.map((phase) =>
+        phase.modules.map((module) => module.lessons?.length ?? null),
+      ),
+    ).toEqual([[3, 2], [null]]);
   });
 
   it("builds one Phase per Module when the Course has no sections", async () => {
@@ -176,7 +187,7 @@ describe("createDefaultJourney", () => {
     expect((await app.readActiveJourney(owner, now))?.phases).toHaveLength(2);
   });
 
-  it("stays complete for a 1,440-lesson Course", async () => {
+  it("counts every Lesson of a 1,440-lesson Course and loads one Phase of them", async () => {
     const learner = await registerLearner(connection.db);
     const content = JSON.stringify(generateCourseMap());
     const courseId = await importCourse(learner, content);
@@ -187,7 +198,10 @@ describe("createDefaultJourney", () => {
     expect(active?.phases).toHaveLength(12);
     const modules = active?.phases.flatMap((phase) => phase.modules) ?? [];
     expect(modules).toHaveLength(120);
-    expect(modules.flatMap((module) => module.lessons)).toHaveLength(1_440);
+    expect(modules.reduce((sum, module) => sum + module.lessonCount, 0)).toBe(
+      1_440,
+    );
+    expect(modules.flatMap((module) => module.lessons ?? [])).toHaveLength(120);
   });
 });
 

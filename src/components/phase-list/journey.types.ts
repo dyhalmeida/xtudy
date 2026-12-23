@@ -25,6 +25,17 @@ export interface IJourneyModule {
   title: string;
   courseTitle: string;
   lessons: IJourneyLesson[];
+  /**
+   * Set when the Lessons are not listed here, which keeps a long Journey
+   * light: the Module shows its totals and a link to where its Lessons are.
+   * `lessons` is then empty.
+   */
+  collapsed?: {
+    lessonCount: number;
+    totalMinutes: number;
+    /** Page that lists the Module's Lessons. */
+    href: string;
+  };
 }
 
 export type TPhaseStatus = "done" | "current" | "upcoming";

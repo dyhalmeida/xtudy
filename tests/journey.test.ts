@@ -92,6 +92,16 @@ describe("Home screen", () => {
     expect(html).not.toContain("Você ainda não tem uma jornada");
   });
 
+  it("lists the Lessons of the current Phase only and links to the other Modules", async () => {
+    const html = await (await doraBrowser.fetch("/")).text();
+
+    expect(html).toContain("Primeira noite de observação");
+    expect(html).not.toContain("Checklist da noite");
+    expect(html).toMatch(
+      /href="\/catalogo\/cursos\/[0-9a-f-]+\/modulos\/[0-9a-f-]+"/,
+    );
+  });
+
   it("opens Lessons on the original platform in a new tab", async () => {
     const html = await (await doraBrowser.fetch("/")).text();
     const anchor = html.match(
