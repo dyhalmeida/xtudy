@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { Learner } from "@/server/application";
+import type { Learner } from "@/server/application/learner";
 import type { Database } from "@/server/db/client";
 import { learner as learnerTable } from "@/server/db/schema";
 

@@ -1,7 +1,8 @@
 import { afterAll, describe, expect, inject, it } from "vitest";
 import { connectDatabase } from "@/server/db/client";
 import { registerLearner } from "../../../tests/helpers/learners";
-import { createApplication, LearnerNotFoundError } from ".";
+import { createApplication } from "./application";
+import { LearnerNotFoundError } from "./learner";
 
 const connection = connectDatabase(inject("databaseUrl"));
 const app = createApplication(connection.db);
