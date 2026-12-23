@@ -5,8 +5,9 @@ import type { ReactNode } from "react";
 export interface IStreakSummaryProps {
   currentStreak: number;
   bestStreak: number;
-  restDaysInStock: number;
-  restDayStockLimit: number;
+  /** Both are left out until Rest Days exist: the stock is then not shown. */
+  restDaysInStock?: number;
+  restDayStockLimit?: number;
   className?: string;
 }
 
@@ -17,8 +18,17 @@ export function StreakSummary({
   restDayStockLimit,
   className,
 }: IStreakSummaryProps) {
+  const showsRestDays =
+    restDaysInStock !== undefined && restDayStockLimit !== undefined;
+
   return (
-    <dl className={cn("grid grid-cols-3 gap-2", className)}>
+    <dl
+      className={cn(
+        "grid gap-2",
+        showsRestDays ? "grid-cols-3" : "grid-cols-2",
+        className,
+      )}
+    >
       <Stat
         icon={<FlameIcon className="size-4" />}
         term="Sequência"
@@ -29,11 +39,13 @@ export function StreakSummary({
         term="Recorde"
         value={days(bestStreak)}
       />
-      <Stat
-        icon={<MoonIcon className="size-4" />}
-        term="Descanso"
-        value={`${restDaysInStock} de ${restDayStockLimit}`}
-      />
+      {showsRestDays ? (
+        <Stat
+          icon={<MoonIcon className="size-4" />}
+          term="Descanso"
+          value={`${restDaysInStock} de ${restDayStockLimit}`}
+        />
+      ) : null}
     </dl>
   );
 }
