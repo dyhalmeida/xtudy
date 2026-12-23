@@ -27,7 +27,7 @@ const readingLesson = z.strictObject({
   type: text,
   /** The platform's own type, reported when `type` is not one of ours. */
   rawType: z.string().optional(),
-  /** Seconds, or `mm:ss` / `h:mm:ss`. Kept only for videos. */
+  /** Seconds, or `mm:ss` / `h:mm:ss`. Kept only for videos; empty is unknown. */
   duration: z.union([z.number().int().nonnegative(), z.string()]).optional(),
   url: z.string().optional(),
   group: z.string().optional(),
@@ -133,13 +133,22 @@ export function buildCourseMap(
   const sectionOfModule = new Map<string, string>();
   const sectionsUnderConstruction: string[] = [];
 
-  const addModule = (item: ReadingModule): void => {
+  /** Adds a Module to the map; `false` when it was left out. */
+  const addModule = (item: ReadingModule): boolean => {
+    if (item.lessons.length === 0 && item.expectedLessons === 0) {
+      // Nothing to complete yet, and the schema needs at least one Lesson.
+      warnings.push(
+        `Module "${item.title}" (${item.sourceId}) has no lessons yet and was left out`,
+      );
+      return false;
+    }
     problems.push(...checkModule(item));
     modules.push({
       sourceId: item.sourceId,
       title: item.title,
       lessons: item.lessons.map(toLesson),
     });
+    return true;
   };
 
   for (const section of keptSections) {
@@ -182,8 +191,9 @@ export function buildCourseMap(
         item.sourceId,
         `"${section.title}" (${section.sourceId})`,
       );
-      moduleIds.push(item.sourceId);
-      addModule(item);
+      if (addModule(item)) {
+        moduleIds.push(item.sourceId);
+      }
     }
 
     if (moduleIds.length === 0) {
@@ -267,6 +277,7 @@ function checkModule(item: ReadingModule): string[] {
     if (
       lesson.type === "video" &&
       lesson.duration !== undefined &&
+      String(lesson.duration).trim() !== "" &&
       parseDuration(lesson.duration) === null
     ) {
       problems.push(
@@ -297,10 +308,13 @@ function toLesson(lesson: ReadingLesson): CourseMapLesson {
   };
 }
 
-/** Seconds from a number or `mm:ss` / `h:mm:ss`; `null` when unreadable. */
+/** Seconds from a number, `ss`, `mm:ss` or `h:mm:ss`; `null` when unreadable. */
 function parseDuration(value: number | string): number | null {
   if (typeof value === "number") {
     return value;
+  }
+  if (/^\d+$/.test(value.trim())) {
+    return Number(value.trim());
   }
   const match = /^(?:(\d+):)?(\d+):([0-5]\d)$/.exec(value.trim());
   if (!match) {

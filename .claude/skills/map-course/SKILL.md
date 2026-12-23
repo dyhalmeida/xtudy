@@ -97,7 +97,7 @@ Every platform reader returns the same Course Reading, defined and checked in `s
 }
 ```
 
-Durations of texts, links and quizzes are dropped whatever the source says, and a zero-length video gets no duration. A Module listed in two sections stops the build, because the schema allows a Module in one section only.
+Durations of texts, links and quizzes are dropped whatever the source says, and a video with a zero or empty duration gets none. A module the platform declares empty (`expectedLessons: 0`), and a section left with no modules, are left out with a warning: they have nothing to complete yet, and the schema needs at least one lesson per module. A Module listed in two sections stops the build, because the schema allows a Module in one section only.
 
 ## Checking lesson links
 

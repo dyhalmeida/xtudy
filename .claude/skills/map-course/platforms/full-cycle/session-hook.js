@@ -1,21 +1,37 @@
 // Full Cycle session hook. Pass this file's content as `initScript` to
 // `navigate_page` when opening the catalog URL. It runs before the platform's
-// own scripts, notes the `Authorization` header the platform sends to its API,
+// own scripts, notes the `Authorization` header the platform sends to its own
+// API (never one sent to another host, such as a widget's),
 // and keeps it inside this closure: no global, no storage, no return value
 // ever exposes it. `window.__xtudyRead(path)` then reads the API with it and
 // returns the parsed JSON; its errors carry only the status and the path.
 (() => {
   const API = "https://portal.fullcycle.com.br/api";
   let authorization = null;
-  const keep = (value) => {
-    if (typeof value === "string" && /^Bearer\s+\S/.test(value)) {
+  const isApi = (url) => {
+    try {
+      return new URL(String(url), location.href).href.startsWith(`${API}/`);
+    } catch (_) {
+      return false;
+    }
+  };
+  const keep = (url, value) => {
+    if (isApi(url) && typeof value === "string" && /^Bearer\s+\S/.test(value)) {
       authorization = value;
     }
   };
 
+  const requestUrls = new WeakMap();
+  const open = XMLHttpRequest.prototype.open;
+  XMLHttpRequest.prototype.open = function (method, url) {
+    requestUrls.set(this, url);
+    return open.apply(this, arguments);
+  };
   const setRequestHeader = XMLHttpRequest.prototype.setRequestHeader;
   XMLHttpRequest.prototype.setRequestHeader = function (name, value) {
-    if (String(name).toLowerCase() === "authorization") keep(value);
+    if (String(name).toLowerCase() === "authorization") {
+      keep(requestUrls.get(this), value);
+    }
     return setRequestHeader.apply(this, arguments);
   };
 
@@ -26,7 +42,10 @@
         (init && init.headers) ||
           (input instanceof Request ? input.headers : undefined),
       );
-      keep(headers.get("authorization"));
+      keep(
+        input instanceof Request ? input.url : input,
+        headers.get("authorization"),
+      );
     } catch (_) {
       // Never let the hook break the platform's own requests.
     }

@@ -28,6 +28,9 @@ function parseArguments(args: string[]) {
         .split(",")
         .map((id) => id.trim())
         .filter(Boolean);
+      if (sections.length === 0) {
+        fail("--sections needs a comma-separated list of section ids");
+      }
       index += 1;
       continue;
     }

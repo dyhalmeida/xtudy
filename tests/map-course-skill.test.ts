@@ -142,6 +142,27 @@ describe("buildCourseMap", () => {
     expect(third.lessons[1]).not.toHaveProperty("durationSeconds");
   });
 
+  it("reads plain seconds and leaves a video with an empty duration without one", () => {
+    const input = reading();
+    input.sections[0].modules[0].lessons[0] = lesson("l1", "video", {
+      duration: "754",
+    });
+    input.sections[0].modules[1].lessons[0] = lesson("l4", "video", {
+      duration: " ",
+    });
+
+    const result = buildCourseMap(input);
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.map.modules[0].lessons[0]).toMatchObject({
+      durationSeconds: 754,
+    });
+    expect(result.map.modules[1].lessons[0]).not.toHaveProperty(
+      "durationSeconds",
+    );
+  });
+
   it("reports the totals it read beside the ones the platform declared", () => {
     const result = buildCourseMap(reading());
 
@@ -271,14 +292,36 @@ describe("buildCourseMap", () => {
     ]);
   });
 
-  it("stops when a module has no lessons", () => {
+  it("stops when a module has no lessons and the platform declares none", () => {
     const input = reading();
     input.sections[1].modules[0].lessons = [];
-    input.sections[1].modules[0].expectedLessons = 0;
+    delete (input.sections[1].modules[0] as { expectedLessons?: number })
+      .expectedLessons;
     input.sections[1].expectedLessons = 0;
 
     expect(problemsOf(input)).toEqual([
       'Module "Módulo 3" (mod-3) has no lessons',
+    ]);
+  });
+
+  it("leaves out a module the platform declares empty, with a warning", () => {
+    const input = reading();
+    input.sections[0].modules[1].lessons = [];
+    input.sections[0].modules[1].expectedLessons = 0;
+    input.sections[0].expectedLessons = 3;
+
+    const result = buildCourseMap(input);
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(validateCourseMap(result.map).success).toBe(true);
+    expect(result.map.sections?.[0].moduleIds).toEqual(["mod-1"]);
+    expect(result.map.modules.map((item) => item.sourceId)).toEqual([
+      "mod-1",
+      "mod-3",
+    ]);
+    expect(result.warnings).toEqual([
+      'Module "Módulo 2" (mod-2) has no lessons yet and was left out',
     ]);
   });
 
@@ -372,6 +415,18 @@ describe("build-course-map command", () => {
     expect(checked.status).toBe(0);
     expect(checked.stdout).toContain("Completeness: partial");
     expect(checked.stdout).toContain("Sections: 1");
+  });
+
+  it("refuses a section selection with no ids", () => {
+    const input = path.join(workDir, "empty-selection.reading.json");
+    const output = path.join(workDir, "empty-selection.course-map.json");
+    writeFileSync(input, JSON.stringify(reading()));
+
+    const { status, stderr } = run(input, output, "--sections", " , ");
+
+    expect(status).toBe(1);
+    expect(stderr).toContain("--sections needs a comma-separated list");
+    expect(existsSync(output)).toBe(false);
   });
 
   it("writes nothing and lists the problems when the reading is incomplete", () => {

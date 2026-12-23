@@ -35,6 +35,9 @@
   const [, product, classroom, category] = match;
   const base = `${location.origin}/courses/${product}/${classroom}/catalog/${category}`;
   const clean = (value) => String(value ?? "").trim();
+  // Declared totals are kept only when the platform gives a number.
+  const total = (key, value) =>
+    Number.isInteger(value) && value >= 0 ? { [key]: value } : {};
   // Chrome throttles timers in a tab the Learner is not looking at, so the
   // pauses run on a worker's timer when the page allows one.
   let ticker = null;
@@ -50,6 +53,13 @@
   } catch {
     ticker = null;
   }
+  // A page that forbids blob workers fails them later, with an `error` event:
+  // fall back to the page's own timer, and end the pause that was waiting.
+  let wake = null;
+  ticker?.addEventListener("error", () => {
+    ticker = null;
+    wake?.();
+  });
   const pause = (ms) =>
     new Promise((resolve) => {
       if (!ticker) {
@@ -57,8 +67,13 @@
         return;
       }
       const done = () => {
-        ticker.removeEventListener("message", done);
+        ticker?.removeEventListener("message", done);
+        wake = null;
         resolve();
+      };
+      wake = () => {
+        wake = null;
+        setTimeout(resolve, ms);
       };
       ticker.addEventListener("message", done);
       ticker.postMessage(ms);
@@ -108,8 +123,8 @@
         sourceId: String(path.id),
         title: clean(path.name),
         status: clean(path.status),
-        expectedModules: path.total_courses,
-        expectedLessons: path.total_contents,
+        ...total("expectedModules", path.total_courses),
+        ...total("expectedLessons", path.total_contents),
         modules: [],
       };
       sections.push(section);
@@ -148,7 +163,7 @@
           section.modules.push({
             sourceId: String(course.id),
             title: clean(course.name),
-            expectedLessons: course.total_contents,
+            ...total("expectedLessons", course.total_contents),
             lessons,
           });
         } catch (error) {
