@@ -1,4 +1,4 @@
-import { Suspense } from "react";
+import { cache, Suspense } from "react";
 
 import {
   AppNav,
@@ -6,30 +6,39 @@ import {
   type IAppNavItem,
 } from "@/components/app-nav/app-nav";
 import { XpAmount } from "@/components/xp-amount/xp-amount";
+import { requireSignedIn } from "@/server/auth/session";
 
 const NAV_ITEMS: IAppNavItem[] = [
   { href: "/", label: "Jornada", icon: "journey" },
   { href: "/catalogo", label: "Catálogo", icon: "catalog", matchNested: true },
 ];
 
-// No operation awards XP yet, so every Learner's XP Balance is still zero.
-const XP_BALANCE = 0;
+/** The signed-in Learner's XP Balance, read once per request. */
+const readXpBalance = cache(async (): Promise<number> => {
+  const { learner, application } = await requireSignedIn();
+  const xp = await application.readXp(learner, new Date());
+  return xp.xpBalance;
+});
+
+async function SignedInNav() {
+  return <AppNav items={NAV_ITEMS} xpBalance={await readXpBalance()} />;
+}
+
+async function XpBalance() {
+  return <XpAmount value={await readXpBalance()} />;
+}
 
 /** The app shell around every private page. */
 export default function PrivateLayout({ children }: LayoutProps<"/">) {
   return (
     <div className="flex min-h-svh flex-1 flex-col lg:flex-row">
-      {/* The path of a dynamic route is only known at request time. */}
+      {/* The path and the XP Balance are only known at request time. */}
       <Suspense
         fallback={
-          <AppNavView
-            items={NAV_ITEMS}
-            xpBalance={XP_BALANCE}
-            pathname={null}
-          />
+          <AppNavView items={NAV_ITEMS} xpBalance={null} pathname={null} />
         }
       >
-        <AppNav items={NAV_ITEMS} xpBalance={XP_BALANCE} />
+        <SignedInNav />
       </Suspense>
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -39,7 +48,9 @@ export default function PrivateLayout({ children }: LayoutProps<"/">) {
           </p>
           <p className="flex items-center gap-1.5 text-sm">
             <span className="text-muted-foreground">Saldo</span>
-            <XpAmount value={XP_BALANCE} />
+            <Suspense fallback={<XpBalancePlaceholder />}>
+              <XpBalance />
+            </Suspense>
           </p>
         </header>
 
@@ -49,4 +60,8 @@ export default function PrivateLayout({ children }: LayoutProps<"/">) {
       </div>
     </div>
   );
+}
+
+function XpBalancePlaceholder() {
+  return <span className="text-muted-foreground">… XP</span>;
 }
