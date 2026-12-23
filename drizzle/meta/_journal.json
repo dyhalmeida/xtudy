@@ -43,6 +43,13 @@
       "when": 1798069585683,
       "tag": "0005_lesson_archive",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798069834275,
+      "tag": "0006_course_archive",
+      "breakpoints": true
     }
   ]
 }
