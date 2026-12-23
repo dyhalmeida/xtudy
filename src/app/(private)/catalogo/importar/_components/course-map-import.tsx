@@ -17,9 +17,8 @@ import type { CourseMapPreviewResult } from "@/server/application/preview-course
 
 import { CourseMapPreview } from "../../_components/course-map-preview";
 import { importCourseMapFile, previewCourseMapFile } from "../actions";
+import { COURSE_MAP_FIELD, MAX_COURSE_MAP_BYTES } from "../course-map-file";
 
-/** Larger files are refused before upload; real Course Maps are far smaller. */
-const MAX_FILE_BYTES = 3 * 1024 * 1024;
 const LISTED_PROBLEMS = 50;
 
 type TImportState =
@@ -28,9 +27,7 @@ type TImportState =
   | { status: "failed" }
   | Exclude<CourseMapPreviewResult, { status: "ready" }>
   | Exclude<CourseMapImportResult, { status: "imported" }>
-  | (Extract<CourseMapPreviewResult, { status: "ready" }> & {
-      content: string;
-    });
+  | (Extract<CourseMapPreviewResult, { status: "ready" }> & { file: File });
 
 /**
  * Two steps: choosing a file previews it, and confirming imports it. The
@@ -52,16 +49,17 @@ export function CourseMapImport() {
       setState({ status: "idle" });
       return;
     }
-    if (file.size > MAX_FILE_BYTES) {
+    if (file.size > MAX_COURSE_MAP_BYTES) {
       setState({ status: "too_big" });
       return;
     }
 
+    // A preview of another file must not stay on screen meanwhile.
+    setState({ status: "idle" });
     startTransition(async () => {
       try {
-        const content = await file.text();
-        const result = await previewCourseMapFile(content);
-        setState(result.status === "ready" ? { ...result, content } : result);
+        const result = await previewCourseMapFile(formDataOf(file));
+        setState(result.status === "ready" ? { ...result, file } : result);
       } catch {
         setState({ status: "failed" });
       }
@@ -70,11 +68,11 @@ export function CourseMapImport() {
 
   function handleConfirm() {
     if (state.status !== "ready") return;
-    const { content } = state;
+    const { file } = state;
 
     startTransition(async () => {
       try {
-        const result = await importCourseMapFile(content);
+        const result = await importCourseMapFile(formDataOf(file));
         if (result.status === "imported") {
           router.push(`/catalogo/cursos/${result.courseId}`);
           return;
@@ -143,6 +141,12 @@ export function CourseMapImport() {
       ) : null}
     </div>
   );
+}
+
+function formDataOf(file: File): FormData {
+  const formData = new FormData();
+  formData.append(COURSE_MAP_FIELD, file);
+  return formData;
 }
 
 function ImportStateView({ state }: { state: TImportState }) {
