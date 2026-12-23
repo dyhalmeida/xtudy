@@ -17,6 +17,7 @@ import { CourseMapPreview } from "../../_components/course-map-preview";
 import {
   importCourseMapFile,
   previewCourseMapFile,
+  startJourneyFromCourse,
   type TCourseMapRefusal,
   type TPreviewResponse,
 } from "../actions";
@@ -26,6 +27,7 @@ type TImportState =
   | { status: "idle" }
   | { status: "failed" }
   | TCourseMapRefusal
+  | { status: "imported"; courseId: string; title: string }
   | (Extract<TPreviewResponse, { status: "ready" }> & { file: File });
 
 /**
@@ -73,7 +75,11 @@ export function CourseMapImport() {
       try {
         const result = await importCourseMapFile(formDataOf(file));
         if (result.status === "imported") {
-          router.push(`/catalogo/cursos/${result.courseId}`);
+          setState({
+            status: "imported",
+            courseId: result.courseId,
+            title: state.preview.title,
+          });
           return;
         }
         setState(result);
@@ -81,6 +87,61 @@ export function CourseMapImport() {
         setState({ status: "failed" });
       }
     });
+  }
+
+  function handleStartJourney() {
+    if (state.status !== "imported") return;
+    const { courseId } = state;
+
+    startTransition(async () => {
+      try {
+        const result = await startJourneyFromCourse(courseId);
+        if (result.status === "started") {
+          router.push("/");
+          return;
+        }
+        setState({ status: "failed" });
+      } catch {
+        setState({ status: "failed" });
+      }
+    });
+  }
+
+  if (state.status === "imported") {
+    return (
+      <section
+        aria-labelledby="imported-title"
+        className="flex flex-col gap-4 rounded-xl border bg-card p-5"
+      >
+        <div className="flex flex-col gap-1">
+          <h2 id="imported-title" className="font-semibold text-xl">
+            Curso importado
+          </h2>
+          <p className="text-muted-foreground">
+            “{state.title}” está no seu catálogo. Quer criar uma jornada com ele
+            agora? Uma fase por seção do curso, ou uma por módulo quando ele não
+            tem seções.
+          </p>
+        </div>
+        <div aria-live="polite" className="flex flex-wrap items-center gap-2">
+          <Button
+            size="lg"
+            className="h-11"
+            disabled={isPending}
+            onClick={handleStartJourney}
+          >
+            {isPending ? "Criando…" : "Criar jornada com este curso"}
+          </Button>
+          <Link
+            href={`/catalogo/cursos/${state.courseId}`}
+            aria-disabled={isPending}
+            className="inline-flex h-11 items-center rounded-lg px-3 font-medium text-sm hover:bg-muted"
+          >
+            Só manter no catálogo
+          </Link>
+        </div>
+      </section>
+    );
   }
 
   return (
@@ -151,6 +212,7 @@ function formDataOf(file: File): FormData {
 function ImportStateView({ state }: { state: TImportState }) {
   switch (state.status) {
     case "idle":
+    case "imported":
       return null;
     case "ready":
       return <CourseMapPreview preview={state.preview} />;

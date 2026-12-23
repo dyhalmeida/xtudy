@@ -7,7 +7,11 @@ export interface IJourneyLesson {
   type: TLessonType;
   /** Known video length. `null` for texts, links, quizzes and unknown lengths. */
   durationMinutes: number | null;
-  xp: number;
+  /**
+   * XP the Lesson awards. `null` while XP does not exist yet: the row then
+   * shows no XP and no completion control.
+   */
+  xp: number | null;
   /** Where the Lesson is watched or done, on the original platform. */
   url: string;
   /** `YYYY-MM-DD` of the Lesson Completion, `null` while pending. */

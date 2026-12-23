@@ -28,7 +28,7 @@ export function LessonRow({ lesson }: ILessonRowProps) {
         <span className="flex size-11 shrink-0 items-center justify-center text-accent-foreground">
           <CircleCheckIcon aria-hidden="true" className="size-6" />
         </span>
-      ) : (
+      ) : lesson.xp === null ? null : (
         <button
           type="button"
           aria-label={`Concluir ${lesson.title}`}
@@ -51,8 +51,10 @@ export function LessonRow({ lesson }: ILessonRowProps) {
           <span>{LESSON_TYPE_LABEL[lesson.type]}</span>
           {duration ? <Dot /> : null}
           {duration ? <span>{duration}</span> : null}
-          <Dot />
-          <XpAmount value={lesson.xp} className="font-medium" />
+          {lesson.xp === null ? null : <Dot />}
+          {lesson.xp === null ? null : (
+            <XpAmount value={lesson.xp} className="font-medium" />
+          )}
           {lesson.completedOn ? <Dot /> : null}
           {lesson.completedOn ? (
             <span>Concluída em {formatShortDay(lesson.completedOn)}</span>
