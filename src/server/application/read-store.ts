@@ -2,6 +2,7 @@ import { asc, desc, eq } from "drizzle-orm";
 import type { Database } from "@/server/db/client";
 import { purchase, reward } from "@/server/db/schema";
 import type { Learner } from "./learner";
+import { toPurchaseRecord } from "./purchase-ledger";
 import { checkRewardLocks, type RewardLockStatus } from "./reward-locks";
 import { seedStarterRewards } from "./starter-rewards";
 import { readStudyToday } from "./store-day";
@@ -78,15 +79,7 @@ export async function readStore(
       .where(eq(reward.learnerId, learner.id))
       .orderBy(asc(reward.priceXp), asc(reward.name), asc(reward.id)),
     db
-      .select({
-        id: purchase.id,
-        kind: purchase.kind,
-        itemName: purchase.itemName,
-        pricePaidXp: purchase.pricePaidXp,
-        purchasedAt: purchase.purchasedAt,
-        purchaseDay: purchase.purchaseDay,
-        cancelledAt: purchase.cancelledAt,
-      })
+      .select()
       .from(purchase)
       .where(eq(purchase.learnerId, learner.id))
       .orderBy(desc(purchase.purchasedAt), desc(purchase.id)),
@@ -106,9 +99,6 @@ export async function readStore(
         canBuy: missingXp === 0 && locks.every((lock) => lock.isMet),
       };
     }),
-    purchases: purchases.map((item) => ({
-      ...item,
-      canCancel: item.cancelledAt === null && item.purchaseDay === today.day,
-    })),
+    purchases: purchases.map((item) => toPurchaseRecord(item, today.day)),
   };
 }

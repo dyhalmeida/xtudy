@@ -19,6 +19,7 @@ import {
   previewCourseMap,
 } from "./preview-course-map";
 import { type Profile, readProfile } from "./profile";
+import { purchaseReward, type RewardPurchaseResult } from "./purchase-reward";
 import { type ActiveJourney, readActiveJourney } from "./read-active-journey";
 import { type CatalogCourse, readCatalog } from "./read-catalog";
 import { type CourseOutline, readCourse } from "./read-course";
@@ -73,6 +74,11 @@ export type Application = {
   ) => Promise<LessonCompletionResult>;
   readXp: (learner: Learner, now: Date) => Promise<LearnerXp>;
   readStore: (learner: Learner, now: Date) => Promise<Store>;
+  purchaseReward: (
+    learner: Learner,
+    now: Date,
+    input: { rewardId: string },
+  ) => Promise<RewardPurchaseResult>;
 };
 
 export function createApplication(db: Database): Application {
@@ -93,5 +99,7 @@ export function createApplication(db: Database): Application {
       completeLesson(db, learner, now, input),
     readXp: (learner, now) => readXp(db, learner, now),
     readStore: (learner, now) => readStore(db, learner, now),
+    purchaseReward: (learner, now, input) =>
+      purchaseReward(db, learner, now, input),
   };
 }
