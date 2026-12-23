@@ -124,4 +124,18 @@ describe("describeCourseMapIssues", () => {
       },
     ]);
   });
+
+  it("explains a video longer than 24 hours and a NUL character", () => {
+    const problems = describeBroken((map) => {
+      map.modules[0].lessons[0].durationSeconds = 90_000;
+      map.modules[0].title = "Olhando\u0000";
+    });
+
+    expect(problems.map((item) => item.problem)).toEqual(
+      expect.arrayContaining([
+        "A duração deve ser de no máximo 24 horas (86.400 segundos).",
+        "O texto contém um caractere nulo (\\u0000), que não pode ser salvo.",
+      ]),
+    );
+  });
 });

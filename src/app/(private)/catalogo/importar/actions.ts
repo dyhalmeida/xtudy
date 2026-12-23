@@ -28,6 +28,23 @@ export type TPreviewResponse =
 export type TImportResponse =
   { status: "imported"; courseId: string } | TCourseMapRefusal;
 
+export type TStartJourneyResponse =
+  /** `active` is false when the Learner already had an Active Journey. */
+  { status: "started"; active: boolean } | { status: "course_not_found" };
+
+/** Creates the default Journey of a Course the Learner just imported. */
+export async function startJourneyFromCourse(
+  courseId: string,
+): Promise<TStartJourneyResponse> {
+  const { learner, application } = await requireSignedIn();
+  const result = await application.createDefaultJourney(learner, new Date(), {
+    courseId,
+  });
+  return result.status === "created"
+    ? { status: "started", active: result.active }
+    : { status: "course_not_found" };
+}
+
 /** Previews an uploaded Course Map. Saves nothing. */
 export async function previewCourseMapFile(
   formData: FormData,

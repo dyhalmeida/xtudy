@@ -84,6 +84,42 @@ describe("validateCourseMap", () => {
     ]);
   });
 
+  it("accepts a video of 24 hours and rejects a longer one", () => {
+    const longest = sampleMap();
+    longest.modules[0].lessons[0].durationSeconds = 86_400;
+    const tooLong = sampleMap();
+    tooLong.modules[0].lessons[0].durationSeconds = 86_401;
+
+    expect(validateCourseMap(longest).success).toBe(true);
+    expect(issuesOf(tooLong)).toEqual([
+      expect.objectContaining({
+        path: ["modules", 0, "lessons", 0, "durationSeconds"],
+        code: "too_big",
+      }),
+    ]);
+  });
+
+  it("rejects a NUL character in any text, which PostgreSQL cannot store", () => {
+    const map = sampleMap();
+    map.course.title = "Curso\u0000";
+    map.course.url = "https://cursos.exemplo.test/a\u0000b";
+    map.sections[0].sourceId = "\u0000sec";
+    map.modules[0].title = "Mó\u0000dulo";
+    map.modules[0].lessons[0].group = "Gru\u0000po";
+    map.modules[0].lessons[0].url = "https://cursos.exemplo.test/x\u0000";
+
+    expect(issuesOf(map).map((issue) => [issue.code, issue.path])).toEqual(
+      expect.arrayContaining([
+        ["nul_character", ["course", "title"]],
+        ["nul_character", ["course", "url"]],
+        ["nul_character", ["sections", 0, "sourceId"]],
+        ["nul_character", ["modules", 0, "title"]],
+        ["nul_character", ["modules", 0, "lessons", 0, "group"]],
+        ["nul_character", ["modules", 0, "lessons", 0, "url"]],
+      ]),
+    );
+  });
+
   it("rejects unknown fields wherever they appear", () => {
     const map = sampleMap();
     map.accessToken = "secret";

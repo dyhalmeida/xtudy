@@ -1,5 +1,6 @@
 import { afterAll, describe, expect, inject, it } from "vitest";
-import { connectDatabase } from "@/server/db/client";
+import { connectDatabase, type Database } from "@/server/db/client";
+import { lesson } from "@/server/db/schema";
 import {
   fictionalCourseMap,
   fictionalCourseMapContent,
@@ -178,14 +179,13 @@ describe("importCourseMap", () => {
 
   it("leaves nothing behind when saving fails halfway", async () => {
     const learner = await registerLearner(connection.db);
-    const map = fictionalCourseMap();
-    // PostgreSQL rejects NUL in text, so the last Lesson fails to save after
-    // the Course and its Modules were written.
-    map.modules[2].lessons[1].title = "Quiz\u0000final";
+    const failing = createApplication(failingOnLessons(connection.db));
 
     await expect(
-      app.importCourseMap(learner, now, { content: JSON.stringify(map) }),
-    ).rejects.toThrow();
+      failing.importCourseMap(learner, now, {
+        content: fictionalCourseMapContent(),
+      }),
+    ).rejects.toThrow("disk full");
 
     expect(await app.readCatalog(learner, now)).toEqual([]);
     const retry = await app.importCourseMap(learner, now, {
@@ -217,3 +217,34 @@ describe("importCourseMap", () => {
     ]);
   });
 });
+
+type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
+
+/**
+ * A database whose transactions fail when Lessons are inserted, after the
+ * Course and its Modules were written.
+ */
+function failingOnLessons(db: Database): Database {
+  return new Proxy(db, {
+    get(target, property, receiver) {
+      if (property !== "transaction")
+        return Reflect.get(target, property, receiver);
+      return (run: (tx: Transaction) => Promise<unknown>) =>
+        target.transaction((tx) =>
+          run(
+            new Proxy(tx, {
+              get(inner, name, innerReceiver) {
+                if (name !== "insert") {
+                  return Reflect.get(inner, name, innerReceiver);
+                }
+                return (table: unknown) => {
+                  if (table === lesson) throw new Error("disk full");
+                  return inner.insert(table as typeof lesson);
+                };
+              },
+            }),
+          ),
+        );
+    },
+  });
+}

@@ -99,4 +99,36 @@ describe("PhaseList", () => {
     expect(watch).not.toContainElement(pending);
     expect(within(current).getByText("Concluída em 22 de dez.")).toBeVisible();
   });
+
+  it("lists no Lessons for a collapsed Module, only its totals and a link", () => {
+    const phases: IJourneyPhase[] = [
+      {
+        id: "p",
+        title: "Fase",
+        status: "upcoming",
+        modules: [
+          {
+            id: "m",
+            title: "Módulo colapsado",
+            courseTitle: "Curso",
+            lessons: [],
+            collapsed: {
+              lessonCount: 12,
+              totalMinutes: 75,
+              href: "/catalogo/cursos/c/modulos/m",
+            },
+          },
+        ],
+      },
+    ];
+
+    render(<PhaseList phases={phases} />);
+
+    const phase = screen.getByRole("group", { name: /Fase 1/ });
+    expect(phase).toHaveTextContent("0 de 12 aulas · 1h15");
+    expect(
+      within(phase).getByRole("link", { name: /Ver as aulas do módulo/ }),
+    ).toHaveAttribute("href", "/catalogo/cursos/c/modulos/m");
+    expect(within(phase).queryByRole("listitem")).toBeNull();
+  });
 });

@@ -10,13 +10,14 @@ import {
   useState,
   useTransition,
 } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { formatCount } from "@/lib/format-count";
 
 import { CourseMapPreview } from "../../_components/course-map-preview";
 import {
   importCourseMapFile,
   previewCourseMapFile,
+  startJourneyFromCourse,
   type TCourseMapRefusal,
   type TPreviewResponse,
 } from "../actions";
@@ -26,6 +27,17 @@ type TImportState =
   | { status: "idle" }
   | { status: "failed" }
   | TCourseMapRefusal
+  | {
+      status: "imported";
+      courseId: string;
+      title: string;
+      /** The Journey could not be created: the choice stays on screen. */
+      journeyFailed?: boolean;
+      /** The Learner asked for the Journey and the request is running. */
+      creatingJourney?: boolean;
+      /** The Journey exists but the Learner's first one stays active. */
+      journeyKeptInactive?: boolean;
+    }
   | (Extract<TPreviewResponse, { status: "ready" }> & { file: File });
 
 /**
@@ -73,7 +85,11 @@ export function CourseMapImport() {
       try {
         const result = await importCourseMapFile(formDataOf(file));
         if (result.status === "imported") {
-          router.push(`/catalogo/cursos/${result.courseId}`);
+          setState({
+            status: "imported",
+            courseId: result.courseId,
+            title: state.preview.title,
+          });
           return;
         }
         setState(result);
@@ -81,6 +97,111 @@ export function CourseMapImport() {
         setState({ status: "failed" });
       }
     });
+  }
+
+  function handleStartJourney() {
+    if (state.status !== "imported") return;
+    const imported = state;
+    setState({ ...imported, creatingJourney: true, journeyFailed: false });
+
+    startTransition(async () => {
+      try {
+        const result = await startJourneyFromCourse(imported.courseId);
+        if (result.status === "started" && result.active) {
+          router.push("/");
+          return;
+        }
+        if (result.status === "started") {
+          setState({ ...imported, journeyKeptInactive: true });
+          return;
+        }
+        setState({ ...imported, journeyFailed: true });
+      } catch {
+        setState({ ...imported, journeyFailed: true });
+      }
+    });
+  }
+
+  if (state.status === "imported" && state.journeyKeptInactive) {
+    return (
+      <section
+        aria-labelledby="journey-created-title"
+        className="flex flex-col gap-4 rounded-xl border bg-card p-5"
+      >
+        <div className="flex flex-col gap-1">
+          <h2 id="journey-created-title" className="font-semibold text-xl">
+            Jornada criada
+          </h2>
+          <p className="text-muted-foreground">
+            A jornada de “{state.title}” foi criada, mas a sua jornada ativa
+            continua a mesma. Trocar de jornada ainda não é possível.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/"
+            className={buttonVariants({ size: "lg", className: "h-11" })}
+          >
+            Ir para a jornada ativa
+          </Link>
+          <Link
+            href={`/catalogo/cursos/${state.courseId}`}
+            className="inline-flex h-11 items-center rounded-lg px-3 font-medium text-sm hover:bg-muted"
+          >
+            Ver o curso
+          </Link>
+        </div>
+      </section>
+    );
+  }
+
+  if (state.status === "imported") {
+    return (
+      <section
+        aria-labelledby="imported-title"
+        className="flex flex-col gap-4 rounded-xl border bg-card p-5"
+      >
+        <div className="flex flex-col gap-1">
+          <h2 id="imported-title" className="font-semibold text-xl">
+            Curso importado
+          </h2>
+          <p className="text-muted-foreground">
+            “{state.title}” está no seu catálogo. Quer criar uma jornada com ele
+            agora? Uma fase por seção do curso, ou uma por módulo quando ele não
+            tem seções.
+          </p>
+        </div>
+        {state.journeyFailed ? (
+          <p role="alert" className="text-destructive text-sm">
+            Algo deu errado ao criar a jornada. O curso continua no seu
+            catálogo: tente de novo em instantes.
+          </p>
+        ) : null}
+        <div aria-live="polite" className="flex flex-wrap items-center gap-2">
+          <Button
+            size="lg"
+            className="h-11"
+            disabled={isPending}
+            onClick={handleStartJourney}
+          >
+            {state.creatingJourney
+              ? "Criando…"
+              : "Criar jornada com este curso"}
+          </Button>
+          <Link
+            href={`/catalogo/cursos/${state.courseId}`}
+            aria-disabled={isPending}
+            tabIndex={isPending ? -1 : undefined}
+            onClick={(event) => {
+              if (isPending) event.preventDefault();
+            }}
+            className="inline-flex h-11 items-center rounded-lg px-3 font-medium text-sm hover:bg-muted aria-disabled:pointer-events-none aria-disabled:opacity-50"
+          >
+            Só manter no catálogo
+          </Link>
+        </div>
+      </section>
+    );
   }
 
   return (
@@ -151,6 +272,7 @@ function formDataOf(file: File): FormData {
 function ImportStateView({ state }: { state: TImportState }) {
   switch (state.status) {
     case "idle":
+    case "imported":
       return null;
     case "ready":
       return <CourseMapPreview preview={state.preview} />;

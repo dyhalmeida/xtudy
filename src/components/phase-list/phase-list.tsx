@@ -1,5 +1,6 @@
 import { cn } from "cn";
 import { CheckIcon, ChevronDownIcon } from "lucide-react";
+import Link from "next/link";
 import { LessonRow } from "@/components/lesson-row/lesson-row";
 import { ProgressBar } from "@/components/progress-bar/progress-bar";
 import { formatStudyTime } from "@/lib/format-study-time";
@@ -9,7 +10,7 @@ import type {
   IJourneyModule,
   IJourneyPhase,
 } from "./journey.types";
-import { lessonProgress } from "./lesson-progress";
+import { moduleProgress, modulesProgress } from "./lesson-progress";
 
 export interface IPhaseListProps {
   phases: IJourneyPhase[];
@@ -34,7 +35,7 @@ function PhaseCard({
   phase: IJourneyPhase;
   number: number;
 }) {
-  const progress = lessonProgress(phase.modules.flatMap((m) => m.lessons));
+  const progress = modulesProgress(phase.modules);
   const isCurrent = phase.status === "current";
   const isDone = phase.status === "done";
 
@@ -111,17 +112,34 @@ function PhaseCard({
 }
 
 function ModuleBlock({ module }: { module: IJourneyModule }) {
-  const progress = lessonProgress(module.lessons);
+  const progress = moduleProgress(module);
   const groups = groupLessons(module.lessons);
 
   return (
-    <section className="flex flex-col gap-1">
+    // Off-screen Modules skip layout and paint. `auto` in the intrinsic size
+    // keeps the height once a Module was rendered.
+    <section
+      className={cn(
+        "flex flex-col gap-1",
+        module.collapsed
+          ? null
+          : "[contain-intrinsic-size:auto_24rem] [content-visibility:auto]",
+      )}
+    >
       <p className="text-accent-foreground text-xs">{module.courseTitle}</p>
       <h4 className="font-semibold">{module.title}</h4>
       <p className="text-muted-foreground text-xs tabular-nums">
         {progress.completedLessons} de {progress.totalLessons} aulas ·{" "}
         {formatStudyTime(progress.totalMinutes)}
       </p>
+      {module.collapsed ? (
+        <Link
+          href={module.collapsed.href}
+          className="mt-1 w-fit font-medium text-accent-foreground text-sm underline underline-offset-4"
+        >
+          Ver as aulas do módulo
+        </Link>
+      ) : null}
       {groups.map((group) => (
         <div key={group.key} className="mt-2">
           {group.label ? (
