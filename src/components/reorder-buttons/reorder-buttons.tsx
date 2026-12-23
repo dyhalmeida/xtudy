@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDownIcon, ChevronUpIcon } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { useFormStatus } from "react-dom";
 
 import { Button } from "@/components/ui/button";
@@ -19,11 +19,60 @@ export interface IReorderButtonsProps {
   downTo: number | null;
 }
 
+const FOCUS_STORAGE_KEY = "xtudy:reorder-focus";
+/** A move that ended later than this ago no longer asks for the focus back. */
+const FOCUS_MAX_AGE_MS = 10_000;
+
+type TButton = "up" | "down";
+
+/**
+ * Remembers which button was used, because the page that follows a move can
+ * replace the whole list, and with it these buttons and the focus on them.
+ */
+function rememberUsed(id: string, button: TButton): void {
+  try {
+    sessionStorage.setItem(
+      FOCUS_STORAGE_KEY,
+      JSON.stringify({ id, button, at: Date.now() }),
+    );
+  } catch {
+    // Storage can be blocked. The focus is then only restored in place.
+  }
+}
+
+/** The button used on this item just before the page was replaced, if any. */
+function takeUsed(id: string): TButton | null {
+  try {
+    const raw = sessionStorage.getItem(FOCUS_STORAGE_KEY);
+    if (raw === null) return null;
+    const saved: unknown = JSON.parse(raw);
+    if (
+      typeof saved !== "object" ||
+      saved === null ||
+      !("id" in saved) ||
+      !("button" in saved) ||
+      !("at" in saved) ||
+      saved.id !== id ||
+      typeof saved.at !== "number"
+    ) {
+      return null;
+    }
+    sessionStorage.removeItem(FOCUS_STORAGE_KEY);
+    if (Date.now() - saved.at > FOCUS_MAX_AGE_MS) return null;
+    return saved.button === "up" || saved.button === "down"
+      ? saved.button
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Move up and move down for one item of a list. They are real buttons of a
  * form, so keyboard, touch and screen readers need nothing else, and the form
  * also works before JavaScript loads. When a move finishes the focus returns
- * to the button that was used, or to the other one when that can go no further.
+ * to the button that was used, or to the other one when that can go no further,
+ * even when the page after the move is a new copy of the list.
  */
 export function ReorderButtons({
   action,
@@ -37,32 +86,51 @@ export function ReorderButtons({
       {Object.entries(fields).map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />
       ))}
-      <Buttons itemName={itemName} upTo={upTo} downTo={downTo} />
+      <Buttons
+        id={JSON.stringify(Object.entries(fields))}
+        itemName={itemName}
+        upTo={upTo}
+        downTo={downTo}
+      />
     </form>
   );
 }
 
 function Buttons({
+  id,
   itemName,
   upTo,
   downTo,
-}: Pick<IReorderButtonsProps, "itemName" | "upTo" | "downTo">) {
+}: Pick<IReorderButtonsProps, "itemName" | "upTo" | "downTo"> & {
+  /** Tells this item from the others, across page loads. */
+  id: string;
+}) {
   const { pending } = useFormStatus();
   const up = useRef<HTMLButtonElement>(null);
   const down = useRef<HTMLButtonElement>(null);
-  const lastUsed = useRef<"up" | "down">("up");
+  const lastUsed = useRef<TButton>("up");
   const wasPending = useRef(false);
 
+  const focusUsed = useCallback(() => {
+    const order = lastUsed.current === "up" ? [up, down] : [down, up];
+    order
+      .map((button) => button.current)
+      .find((button) => button && !button.disabled)
+      ?.focus();
+  }, []);
+
   useEffect(() => {
-    if (wasPending.current && !pending) {
-      const order = lastUsed.current === "up" ? [up, down] : [down, up];
-      order
-        .map((button) => button.current)
-        .find((button) => button && !button.disabled)
-        ?.focus();
-    }
+    if (wasPending.current && !pending) focusUsed();
     wasPending.current = pending;
-  }, [pending]);
+  }, [pending, focusUsed]);
+
+  // A copy of the list that appears after a move has no memory of the old one.
+  useEffect(() => {
+    const used = takeUsed(id);
+    if (used === null) return;
+    lastUsed.current = used;
+    focusUsed();
+  }, [id, focusUsed]);
 
   return (
     <>
@@ -77,6 +145,7 @@ function Buttons({
         aria-label={`Mover “${itemName}” para cima`}
         onClick={(event) => {
           lastUsed.current = "up";
+          rememberUsed(id, "up");
           if (pending) event.preventDefault();
         }}
       >
@@ -93,6 +162,7 @@ function Buttons({
         aria-label={`Mover “${itemName}” para baixo`}
         onClick={(event) => {
           lastUsed.current = "down";
+          rememberUsed(id, "down");
           if (pending) event.preventDefault();
         }}
       >
