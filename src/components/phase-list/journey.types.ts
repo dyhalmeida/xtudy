@@ -1,0 +1,41 @@
+export type TLessonType = "video" | "text" | "link" | "quiz";
+
+/** A Lesson as a Journey shows it, with the Learner's Lesson Completion if any. */
+export interface IJourneyLesson {
+  id: string;
+  title: string;
+  type: TLessonType;
+  /** Known video length. `null` for texts, links, quizzes and unknown lengths. */
+  durationMinutes: number | null;
+  xp: number;
+  /** Where the Lesson is watched or done, on the original platform. */
+  url: string;
+  /** `YYYY-MM-DD` of the Lesson Completion, `null` while pending. */
+  completedOn: string | null;
+  /** Lesson Group label, when the Course has one. */
+  group: string | null;
+}
+
+export interface IJourneyModule {
+  id: string;
+  title: string;
+  courseTitle: string;
+  lessons: IJourneyLesson[];
+}
+
+export type TPhaseStatus = "done" | "current" | "upcoming";
+
+export interface IJourneyPhase {
+  id: string;
+  title: string;
+  status: TPhaseStatus;
+  modules: IJourneyModule[];
+}
+
+export type TLessonProgress = {
+  completedLessons: number;
+  totalLessons: number;
+  /** Study Time of the completed Lessons. */
+  completedMinutes: number;
+  totalMinutes: number;
+};
