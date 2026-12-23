@@ -2,14 +2,18 @@ import { cn } from "cn";
 import { FlameIcon, MoonIcon, TrophyIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
-export interface IStreakSummaryProps {
+interface IStreakSummaryBaseProps {
   currentStreak: number;
   bestStreak: number;
-  /** Both are left out until Rest Days exist: the stock is then not shown. */
-  restDaysInStock?: number;
-  restDayStockLimit?: number;
   className?: string;
 }
+
+/** Both numbers together, or neither: without them the stock is not shown. */
+type TRestDayStock =
+  | { restDaysInStock: number; restDayStockLimit: number }
+  | { restDaysInStock?: never; restDayStockLimit?: never };
+
+export type IStreakSummaryProps = IStreakSummaryBaseProps & TRestDayStock;
 
 export function StreakSummary({
   currentStreak,
