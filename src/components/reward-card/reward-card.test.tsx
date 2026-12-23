@@ -75,21 +75,31 @@ describe("RewardCard", () => {
     await vi.waitFor(() => expect(buyAction).toHaveBeenCalledTimes(1));
   });
 
-  it("says why the server refused the Purchase", async () => {
-    render(
-      <RewardCard
-        reward={CINEMA}
-        xpBalance={760}
-        buyAction={async () => ({ status: "insufficient_xp", missingXp: 40 })}
-      />,
+  it("says why the server refused a Purchase the card allowed", async () => {
+    const buyAction = async (): Promise<TRewardPurchaseState> => ({
+      status: "insufficient_xp",
+      missingXp: 40,
+    });
+    const { rerender } = render(
+      <RewardCard reward={CINEMA} xpBalance={760} buyAction={buyAction} />,
     );
 
     fireEvent.click(
       screen.getByRole("button", { name: "Comprar Filme no cinema" }),
     );
+    // The action refreshes the page, which brings the real XP Balance.
+    rerender(
+      <RewardCard reward={CINEMA} xpBalance={560} buyAction={buyAction} />,
+    );
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Saldo insuficiente agora: faltam 40 XP.",
     );
+
+    // Once the XP Balance covers it again, the old refusal goes away.
+    rerender(
+      <RewardCard reward={CINEMA} xpBalance={600} buyAction={buyAction} />,
+    );
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 });

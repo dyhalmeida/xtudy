@@ -5,7 +5,6 @@
  * real areas exist.
  */
 
-import type { ICareerLevel } from "@/components/career-level-card/career-level.types";
 import { careerLevelProgress } from "@/components/career-level-card/career-level-progress";
 import type { IConsistencyDay } from "@/components/consistency-panel/consistency-panel.types";
 import type { ICatalogCourse } from "@/components/course-card/catalog.types";
@@ -18,6 +17,7 @@ import type {
 import type { IPurchase } from "@/components/purchase-history/purchase.types";
 import type { IReward } from "@/components/reward-card/reward.types";
 import { addDays } from "@/lib/calendar-day";
+import { CAREER_LEVELS as SPEC_CAREER_LEVELS } from "@/lib/career-levels";
 
 /** A Wednesday. Fixed, so the prototype renders the same on every visit. */
 export const TODAY = "2026-12-23";
@@ -26,20 +26,7 @@ export const STUDY_MINUTES_TODAY = 20;
 export const TOTAL_XP = 1840;
 export const XP_BALANCE = 760;
 
-export const CAREER_LEVELS: ICareerLevel[] = [
-  { name: "Estagiário", track: "Início", minXp: 0 },
-  { name: "Júnior I", track: "Júnior", minXp: 1200 },
-  { name: "Júnior II", track: "Júnior", minXp: 2700 },
-  { name: "Júnior III", track: "Júnior", minXp: 5700 },
-  { name: "Pleno I", track: "Pleno", minXp: 7500 },
-  { name: "Pleno II", track: "Pleno", minXp: 10800 },
-  { name: "Sênior I", track: "Sênior", minXp: 15300 },
-  { name: "Sênior II", track: "Sênior", minXp: 18600 },
-  { name: "Sênior III", track: "Sênior", minXp: 21600 },
-  { name: "Especialista", track: "Liderança técnica", minXp: 23700 },
-  { name: "Staff", track: "Liderança técnica", minXp: 25800 },
-  { name: "Principal", track: "Liderança técnica", minXp: 27600 },
-];
+export const CAREER_LEVELS = SPEC_CAREER_LEVELS;
 
 export const CURRENT_CAREER_LEVEL = careerLevelProgress(CAREER_LEVELS, TOTAL_XP)
   .current.name;

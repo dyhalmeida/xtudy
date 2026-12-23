@@ -8,6 +8,7 @@ import { XpBalanceCard } from "@/components/xp-balance-card/xp-balance-card";
 import { CAREER_LEVELS } from "@/lib/career-levels";
 import { requireSignedIn } from "@/server/auth/session";
 
+import { readLearnerXp } from "../learner-xp";
 import { describeRewardLock } from "./_components/describe-reward-lock";
 import { cancelPurchaseFromStore, purchaseRewardFromStore } from "./actions";
 
@@ -34,14 +35,18 @@ export default function StorePage() {
 
 async function LearnerStore() {
   const { learner, application } = await requireSignedIn();
-  const store = await application.readStore(learner, new Date());
-  const careerLevel = careerLevelProgress(CAREER_LEVELS, store.totalXp).current;
+  // The XP the app shell shows too, read once per request, so both agree.
+  const [store, { totalXp, xpBalance }] = await Promise.all([
+    application.readStore(learner, new Date()),
+    readLearnerXp(),
+  ]);
+  const careerLevel = careerLevelProgress(CAREER_LEVELS, totalXp).current;
 
   return (
     <>
       <XpBalanceCard
-        xpBalance={store.xpBalance}
-        totalXp={store.totalXp}
+        xpBalance={xpBalance}
+        totalXp={totalXp}
         careerLevelName={careerLevel.name}
         className="md:max-w-md"
       />
@@ -65,7 +70,7 @@ async function LearnerStore() {
                     priceXp: reward.priceXp,
                     locks: reward.locks.map((lock) => describeRewardLock(lock)),
                   }}
-                  xpBalance={store.xpBalance}
+                  xpBalance={xpBalance}
                   buyAction={purchaseRewardFromStore.bind(null, reward.id)}
                   className="flex-1"
                 />

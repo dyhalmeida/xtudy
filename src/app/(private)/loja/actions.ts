@@ -2,6 +2,7 @@
 
 import { refresh } from "next/cache";
 
+import type { TPurchaseCancellationState } from "@/components/purchase-history/purchase.types";
 import type { TRewardPurchaseState } from "@/components/reward-card/reward.types";
 import { requireSignedIn } from "@/server/auth/session";
 
@@ -33,16 +34,20 @@ export async function purchaseRewardFromStore(
 }
 
 /**
- * Cancels a Purchase from the history, from a form with `purchaseId`. A
- * refusal, such as the day having ended, shows once the page refreshes.
+ * Cancels a Purchase from the history, from a form with `purchaseId`, and
+ * says why when it cannot, such as the day of the Purchase having ended.
  */
 export async function cancelPurchaseFromStore(
+  _state: TPurchaseCancellationState,
   formData: FormData,
-): Promise<void> {
+): Promise<TPurchaseCancellationState> {
   const { learner, application } = await requireSignedIn();
   const purchaseId = formData.get("purchaseId");
-  await application.cancelPurchase(learner, new Date(), {
+  const result = await application.cancelPurchase(learner, new Date(), {
     purchaseId: typeof purchaseId === "string" ? purchaseId : "",
   });
+
+  // The XP Balance and the history change, or the page was out of date.
   refresh();
+  return { status: result.status };
 }

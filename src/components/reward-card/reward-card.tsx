@@ -70,7 +70,9 @@ export function RewardCard({
   const missingXp = Math.max(reward.priceXp - xpBalance, 0);
   const isLocked = reward.locks.some((lock) => !lock.isMet);
   const canBuy = missingXp === 0 && !isLocked;
-  const refusal = describeRefusal(state);
+  // Once the page refreshes, a refusal the card itself now explains, or one
+  // that no longer holds, is no longer worth showing.
+  const refusal = canBuy ? null : describeRefusal(state);
 
   return (
     <article

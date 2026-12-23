@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import type { TPurchaseCancellationState } from "./purchase.types";
 import { PurchaseHistory } from "./purchase-history";
 
 describe("PurchaseHistory", () => {
@@ -61,7 +62,12 @@ describe("PurchaseHistory", () => {
   });
 
   it("sends the Purchase to cancel through its action", async () => {
-    const cancelAction = vi.fn(async (_formData: FormData) => {});
+    const cancelAction = vi.fn(
+      async (
+        _state: TPurchaseCancellationState,
+        _formData: FormData,
+      ): Promise<TPurchaseCancellationState> => ({ status: "cancelled" }),
+    );
     render(
       <PurchaseHistory
         today="2026-12-23"
@@ -82,8 +88,33 @@ describe("PurchaseHistory", () => {
     );
 
     await vi.waitFor(() => expect(cancelAction).toHaveBeenCalledTimes(1));
-    expect(cancelAction.mock.calls[0]?.[0].get("purchaseId")).toBe(
+    expect(cancelAction.mock.calls[0]?.[1].get("purchaseId")).toBe(
       "purchase-1",
+    );
+  });
+
+  it("says why a cancellation was refused", async () => {
+    render(
+      <PurchaseHistory
+        today="2026-12-23"
+        cancelAction={async () => ({ status: "cancellation_closed" })}
+        purchases={[
+          {
+            id: "purchase-1",
+            itemName: "Pedir delivery",
+            pricePaidXp: 480,
+            purchasedOn: "2026-12-23",
+          },
+        ]}
+      />,
+    );
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Cancelar compra de Pedir delivery" }),
+    );
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "O dia da compra acabou, então ela não pode mais ser cancelada.",
     );
   });
 });
