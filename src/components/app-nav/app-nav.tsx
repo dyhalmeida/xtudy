@@ -3,6 +3,7 @@
 import { cn } from "cn";
 import {
   LibraryBigIcon,
+  ListOrderedIcon,
   type LucideIcon,
   RouteIcon,
   StoreIcon,
@@ -11,7 +12,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
-export type TAppNavIcon = "journey" | "store" | "catalog";
+export type TAppNavIcon = "journey" | "journeys" | "store" | "catalog";
 
 export interface IAppNavItem {
   href: string;
@@ -33,6 +34,7 @@ export interface IAppNavProps {
 
 const ICONS: Record<TAppNavIcon, LucideIcon> = {
   journey: RouteIcon,
+  journeys: ListOrderedIcon,
   store: StoreIcon,
   catalog: LibraryBigIcon,
 };

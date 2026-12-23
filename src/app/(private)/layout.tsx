@@ -11,6 +11,12 @@ import { readLearnerXp } from "./learner-xp";
 
 const NAV_ITEMS: IAppNavItem[] = [
   { href: "/", label: "Jornada", icon: "journey" },
+  {
+    href: "/jornadas",
+    label: "Jornadas",
+    icon: "journeys",
+    matchNested: true,
+  },
   { href: "/catalogo", label: "Catálogo", icon: "catalog", matchNested: true },
 ];
 
