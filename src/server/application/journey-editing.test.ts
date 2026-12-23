@@ -649,6 +649,137 @@ describe("Editing and the rest of the Learner's data", () => {
     expect(await catalogSnapshot(learner)).toEqual(before);
   });
 
+  /** Lesson ids by title, across the Learner's whole Catalog. */
+  async function lessonIdsOf(learner: Learner, courseId: string) {
+    const ids: Record<string, string> = {};
+    const modules = await moduleIdsOf(learner, courseId);
+    for (const moduleId of Object.values(modules)) {
+      const detail = await app.readCourseModule(learner, at(50), {
+        courseId,
+        moduleId,
+      });
+      for (const group of detail?.lessonGroups ?? []) {
+        for (const item of group.lessons) ids[item.title] = item.id;
+      }
+    }
+    return ids;
+  }
+
+  /**
+   * What the Learner has earned: the XP and, for each completed Lesson, its
+   * completion as the application reports it (a second attempt changes nothing
+   * and returns the existing completion).
+   */
+  async function earnings(learner: Learner, ids: Record<string, string>) {
+    const completions = await Promise.all(
+      Object.entries(ids).map(async ([title, lessonId]) => {
+        const result = await app.completeLesson(learner, at(50), {
+          lessonId,
+          studyDay: "2026-12-23",
+        });
+        return [title, result] as const;
+      }),
+    );
+    return {
+      xp: await app.readXp(learner, at(50)),
+      completions: Object.fromEntries(completions),
+    };
+  }
+
+  it("leaves Lesson Completions, Total XP and XP Balance as they were after editing and deleting Journeys", async () => {
+    const learner = await registerLearner(connection.db);
+    const courseId = await importCourse(learner);
+    const journeyId = await defaultJourney(learner, courseId);
+    const [first, second] = await phaseIds(learner, journeyId);
+    const modules = await moduleIdsOf(learner, courseId);
+    const allLessons = await lessonIdsOf(learner, courseId);
+    const completedTitles = [
+      "Boas-vindas",
+      "Constelações principais",
+      "Checklist da noite",
+    ];
+    const completed = Object.fromEntries(
+      completedTitles.map((title) => [title, allLessons[title] ?? ""]),
+    );
+    // Two Study Days, in Modules of both Phases.
+    for (const [title, lessonId] of Object.entries(completed)) {
+      const result = await app.completeLesson(learner, at(1), {
+        lessonId,
+        studyDay: title === "Checklist da noite" ? "2026-12-22" : "2026-12-23",
+      });
+      expect(result.status).toBe("completed");
+    }
+    const before = await app.readXp(learner, at(50));
+    expect(before.totalXp).toBeGreaterThan(0);
+    expect(before.xpBalance).toBe(before.totalXp);
+    const earned = await earnings(learner, completed);
+    expect(
+      Object.values(earned.completions).map((item) => item.status),
+    ).toEqual(["already_completed", "already_completed", "already_completed"]);
+
+    await app.renameJourney(learner, at(2), { journeyId, title: "Nova" });
+    await app.createPhase(learner, at(2), { journeyId, title: "Extra" });
+    await app.renamePhase(learner, at(2), {
+      journeyId,
+      phaseId: first ?? "",
+      title: "Renomeada",
+    });
+    await app.movePhase(learner, at(2), {
+      journeyId,
+      phaseId: second ?? "",
+      toIndex: 0,
+    });
+    await app.moveModule(learner, at(2), {
+      journeyId,
+      moduleId: modules[OLHANDO] ?? "",
+      toPhaseId: second ?? "",
+      toIndex: 0,
+    });
+    expect(await earnings(learner, completed)).toEqual(earned);
+
+    // Removing a Module with completed Lessons, then a Phase and a Journey.
+    await app.removeModule(learner, at(3), {
+      journeyId,
+      moduleId: modules[OLHANDO] ?? "",
+    });
+    await app.removeModule(learner, at(3), {
+      journeyId,
+      moduleId: modules[PRIMEIRA_NOITE] ?? "",
+    });
+    expect(await earnings(learner, completed)).toEqual(earned);
+    await app.deletePhase(learner, at(4), {
+      journeyId,
+      phaseId: second ?? "",
+    });
+    await app.deleteJourney(learner, at(5), { journeyId });
+
+    expect(await app.readActiveJourney(learner, at(50))).toBeNull();
+    expect(await earnings(learner, completed)).toEqual(earned);
+    expect(await app.readXp(learner, at(50))).toEqual(before);
+
+    // The Lessons still count as done in a Journey made afterwards.
+    const again = await emptyJourney(learner, "Outra", 6);
+    await app.createPhase(learner, at(6), { journeyId: again, title: "Fase" });
+    const [phase] = await phaseIds(learner, again);
+    for (const title of [OLHANDO, PRIMEIRA_NOITE]) {
+      await app.addModule(learner, at(7), {
+        journeyId: again,
+        phaseId: phase ?? "",
+        moduleId: modules[title] ?? "",
+      });
+    }
+    const active = await app.readActiveJourney(learner, at(50));
+    expect(
+      active?.phases
+        .flatMap((item) => item.modules)
+        .map((module) => [module.title, module.completedLessonCount]),
+    ).toEqual([
+      [OLHANDO, 2],
+      [PRIMEIRA_NOITE, 1],
+    ]);
+    expect(await app.readXp(learner, at(50))).toEqual(before);
+  });
+
   it("makes an edited Journey the most recently updated one", async () => {
     const learner = await registerLearner(connection.db);
     const first = await emptyJourney(learner, "A", 1);
