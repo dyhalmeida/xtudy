@@ -35,7 +35,7 @@ export function computeStreaks({
   if (studied.size === 0) return { current: 0, best: 0 };
 
   const rested = new Set(restDays);
-  const first = [...studied].reduce((a, b) => (a < b ? a : b));
+  const [first = today] = [...studied].sort();
 
   let run = 0;
   let best = 0;
