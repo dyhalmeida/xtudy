@@ -5,4 +5,6 @@ export interface IPurchase {
   pricePaidXp: number;
   /** `YYYY-MM-DD` in the Learner's time zone. */
   purchasedOn: string;
+  /** Cancelled with a refund. It stays in the history. */
+  isCancelled?: boolean;
 }

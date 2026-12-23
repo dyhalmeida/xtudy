@@ -1,0 +1,96 @@
+import type { Metadata } from "next";
+import { Suspense } from "react";
+
+import { careerLevelProgress } from "@/components/career-level-card/career-level-progress";
+import { PurchaseHistory } from "@/components/purchase-history/purchase-history";
+import { RewardCard } from "@/components/reward-card/reward-card";
+import { XpBalanceCard } from "@/components/xp-balance-card/xp-balance-card";
+import { CAREER_LEVELS } from "@/lib/career-levels";
+import { requireSignedIn } from "@/server/auth/session";
+
+import { describeRewardLock } from "./_components/describe-reward-lock";
+import { cancelPurchaseFromStore, purchaseRewardFromStore } from "./actions";
+
+export const metadata: Metadata = { title: "Loja · Xtudy" };
+
+export default function StorePage() {
+  return (
+    <>
+      <header className="flex flex-col gap-1">
+        <h1 className="font-heading font-semibold text-3xl tracking-tight lg:text-4xl">
+          Loja
+        </h1>
+        <p className="text-muted-foreground">
+          Troque o seu saldo por recompensas da vida real.
+        </p>
+      </header>
+
+      <Suspense fallback={<p className="text-muted-foreground">Carregando…</p>}>
+        <LearnerStore />
+      </Suspense>
+    </>
+  );
+}
+
+async function LearnerStore() {
+  const { learner, application } = await requireSignedIn();
+  const store = await application.readStore(learner, new Date());
+  const careerLevel = careerLevelProgress(CAREER_LEVELS, store.totalXp).current;
+
+  return (
+    <>
+      <XpBalanceCard
+        xpBalance={store.xpBalance}
+        totalXp={store.totalXp}
+        careerLevelName={careerLevel.name}
+        className="md:max-w-md"
+      />
+
+      <section aria-labelledby="rewards-title" className="flex flex-col gap-4">
+        <h2 id="rewards-title" className="font-semibold text-xl">
+          Recompensas
+        </h2>
+        {store.rewards.length === 0 ? (
+          <p className="rounded-xl border border-dashed p-6 text-center text-muted-foreground">
+            Nenhuma recompensa na loja.
+          </p>
+        ) : (
+          <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {store.rewards.map((reward) => (
+              <li key={reward.id} className="flex">
+                <RewardCard
+                  reward={{
+                    name: reward.name,
+                    icon: reward.icon,
+                    priceXp: reward.priceXp,
+                    locks: reward.locks.map((lock) => describeRewardLock(lock)),
+                  }}
+                  xpBalance={store.xpBalance}
+                  buyAction={purchaseRewardFromStore.bind(null, reward.id)}
+                  className="flex-1"
+                />
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section aria-labelledby="history-title" className="flex flex-col gap-4">
+        <h2 id="history-title" className="font-semibold text-xl">
+          Histórico de compras
+        </h2>
+        <PurchaseHistory
+          today={store.today}
+          cancelAction={cancelPurchaseFromStore}
+          purchases={store.purchases.map((purchase) => ({
+            id: purchase.id,
+            itemName: purchase.itemName,
+            pricePaidXp: purchase.pricePaidXp,
+            purchasedOn: purchase.purchaseDay,
+            isCancelled: purchase.cancelledAt !== null,
+          }))}
+        />
+      </section>
+    </>
+  );
+}

@@ -1,5 +1,5 @@
-import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 import { PurchaseHistory } from "./purchase-history";
 
 describe("PurchaseHistory", () => {
@@ -35,5 +35,55 @@ describe("PurchaseHistory", () => {
     expect(older).toHaveTextContent("240 XP");
     expect(older).toHaveTextContent("12 de dez.");
     expect(within(older).queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("keeps a cancelled Purchase in the list, marked and no longer cancellable", () => {
+    render(
+      <PurchaseHistory
+        today="2026-12-23"
+        purchases={[
+          {
+            id: "a",
+            itemName: "Filme no cinema",
+            pricePaidXp: 600,
+            purchasedOn: "2026-12-23",
+            isCancelled: true,
+          },
+        ]}
+      />,
+    );
+
+    const [item] = screen.getAllByRole("listitem");
+    expect(item).toHaveTextContent("Filme no cinema");
+    expect(item).toHaveTextContent("600 XP");
+    expect(item).toHaveTextContent("Cancelada");
+    expect(within(item).queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("sends the Purchase to cancel through its action", async () => {
+    const cancelAction = vi.fn(async (_formData: FormData) => {});
+    render(
+      <PurchaseHistory
+        today="2026-12-23"
+        cancelAction={cancelAction}
+        purchases={[
+          {
+            id: "purchase-1",
+            itemName: "Pedir delivery",
+            pricePaidXp: 480,
+            purchasedOn: "2026-12-23",
+          },
+        ]}
+      />,
+    );
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Cancelar compra de Pedir delivery" }),
+    );
+
+    await vi.waitFor(() => expect(cancelAction).toHaveBeenCalledTimes(1));
+    expect(cancelAction.mock.calls[0]?.[0].get("purchaseId")).toBe(
+      "purchase-1",
+    );
   });
 });

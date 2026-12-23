@@ -1,5 +1,6 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import type { TRewardPurchaseState } from "./reward.types";
 import { RewardCard } from "./reward-card";
 
 const CINEMA = {
@@ -57,5 +58,38 @@ describe("RewardCard", () => {
     });
     expect(buy).toBeDisabled();
     expect(buy).toHaveTextContent("Bloqueado");
+  });
+
+  it("buys the Reward through its action", async () => {
+    const buyAction = vi.fn(
+      async (): Promise<TRewardPurchaseState> => ({ status: "purchased" }),
+    );
+    render(
+      <RewardCard reward={CINEMA} xpBalance={760} buyAction={buyAction} />,
+    );
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Comprar Filme no cinema" }),
+    );
+
+    await vi.waitFor(() => expect(buyAction).toHaveBeenCalledTimes(1));
+  });
+
+  it("says why the server refused the Purchase", async () => {
+    render(
+      <RewardCard
+        reward={CINEMA}
+        xpBalance={760}
+        buyAction={async () => ({ status: "insufficient_xp", missingXp: 40 })}
+      />,
+    );
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Comprar Filme no cinema" }),
+    );
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Saldo insuficiente agora: faltam 40 XP.",
+    );
   });
 });
