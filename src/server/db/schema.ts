@@ -183,6 +183,12 @@ export const lesson = pgTable(
     durationSeconds: integer(),
     /** Order of the Lesson inside its Module, from 0. */
     position: integer().notNull(),
+    /**
+     * When a re-import found the Lesson gone from the original platform. Only
+     * a completed Lesson is archived, so its Lesson Completion and XP survive;
+     * one without a completion is deleted instead. Null while it is active.
+     */
+    archivedAt: timestamp({ withTimezone: true }),
   },
   (table) => [
     uniqueIndex().on(table.courseId, table.sourceId),

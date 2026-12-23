@@ -14,11 +14,7 @@ export type CourseMapInput = { content: string };
 /** Why a Course Map cannot enter the Catalog. */
 export type CourseMapRefusal =
   | { status: "unreadable" }
-  | { status: "invalid"; problems: ICourseMapProblem[] }
-  | {
-      status: "already_in_catalog";
-      course: { id: string; title: string };
-    };
+  | { status: "invalid"; problems: ICourseMapProblem[] };
 
 /** Parses and validates the file, describing any problem in pt-BR. */
 export function readCourseMapInput(

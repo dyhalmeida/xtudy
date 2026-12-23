@@ -13,29 +13,49 @@ import {
   readCourseMapInput,
 } from "./course-map-input";
 import type { Learner } from "./learner";
+import type { CourseChanges } from "./plan-course-update";
+import { hasPostgresCode, UNIQUE_VIOLATION } from "./postgres-error";
+import { applyCourseUpdate } from "./update-course";
+
+export type CourseMapImportInput = CourseMapInput & {
+  /**
+   * What the Learner saw in the preview: a new Course, or an update of one in
+   * the Catalog. When the Catalog no longer agrees, nothing is saved, so a
+   * confirmation never applies changes the Learner did not review.
+   */
+  previewed?: "new_course" | "update";
+};
 
 export type CourseMapImportResult =
-  { status: "imported"; courseId: string } | CourseMapRefusal;
+  | { status: "imported"; courseId: string }
+  | {
+      status: "updated";
+      courseId: string;
+      changes: CourseChanges;
+      /** Modules the re-import added, which no Journey holds yet. */
+      newModules: { id: string; title: string }[];
+    }
+  /** The Catalog changed since the preview: the Learner must preview again. */
+  | { status: "preview_outdated" }
+  | CourseMapRefusal;
 
 /** Rows per INSERT, well below PostgreSQL's limit of 65,535 parameters. */
 const INSERT_BATCH = 1_000;
-
-/** PostgreSQL's SQLSTATE for a unique constraint violation. */
-const UNIQUE_VIOLATION = "23505";
 
 /**
  * Adds the Course described by a Course Map to the Learner's Catalog. The map
  * is validated again, whatever the preview said, and everything is saved in
  * one transaction, so a failed import leaves nothing behind.
  *
- * A Course whose `sourceId` is already in the Catalog is refused: updating it
- * is a re-import, which matches items by `sourceId`.
+ * A Course whose `sourceId` is already in the Catalog is re-imported instead:
+ * it is updated in place, matching its items by `sourceId`, so Lesson
+ * Completions and XP survive (see `plan-course-update.ts`).
  */
 export async function importCourseMap(
   db: Database,
   learner: Learner,
-  _now: Date,
-  input: CourseMapInput,
+  now: Date,
+  input: CourseMapImportInput,
 ): Promise<CourseMapImportResult> {
   const read = readCourseMapInput(input);
   if (read.status !== "valid") return read;
@@ -45,22 +65,40 @@ export async function importCourseMap(
     learner,
     read.map.course.sourceId,
   );
-  if (existing) return { status: "already_in_catalog", course: existing };
+  if (existing) {
+    if (input.previewed === "new_course") return { status: "preview_outdated" };
+    return updateCourse(db, learner, now, existing.id, read.map);
+  }
+  if (input.previewed === "update") return { status: "preview_outdated" };
 
   try {
     const courseId = await saveCourse(db, learner, read.map);
     return { status: "imported", courseId };
   } catch (error) {
-    if (!isUniqueViolation(error)) throw error;
+    if (!hasPostgresCode(error, UNIQUE_VIOLATION)) throw error;
     // Another request imported the same Course in the meantime.
     const raced = await findCourseBySourceId(
       db,
       learner,
       read.map.course.sourceId,
     );
-    if (raced) return { status: "already_in_catalog", course: raced };
+    if (raced && input.previewed === "new_course") {
+      return { status: "preview_outdated" };
+    }
+    if (raced) return updateCourse(db, learner, now, raced.id, read.map);
     throw error;
   }
+}
+
+async function updateCourse(
+  db: Database,
+  learner: Learner,
+  now: Date,
+  courseId: string,
+  map: CourseMap,
+): Promise<CourseMapImportResult> {
+  const applied = await applyCourseUpdate(db, learner, now, courseId, map);
+  return { status: "updated", courseId, ...applied };
 }
 
 async function saveCourse(
@@ -159,14 +197,4 @@ function batches<T>(rows: T[]): T[][] {
     result.push(rows.slice(start, start + INSERT_BATCH));
   }
   return result;
-}
-
-/** Whether the error, or one it wraps, is a unique constraint violation. */
-function isUniqueViolation(error: unknown): boolean {
-  let current: unknown = error;
-  while (typeof current === "object" && current !== null) {
-    if ("code" in current && current.code === UNIQUE_VIOLATION) return true;
-    current = "cause" in current ? current.cause : undefined;
-  }
-  return false;
 }

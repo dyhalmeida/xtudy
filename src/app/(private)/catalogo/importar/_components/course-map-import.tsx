@@ -13,12 +13,15 @@ import {
 import { Button, buttonVariants } from "@/components/ui/button";
 import { formatCount } from "@/lib/format-count";
 
+import { CourseChangesPreview } from "../../_components/course-changes-preview";
 import { CourseMapPreview } from "../../_components/course-map-preview";
 import {
+  addNewModulesToJourney,
   importCourseMapFile,
   previewCourseMapFile,
   startJourneyFromCourse,
   type TCourseMapRefusal,
+  type TImportResponse,
   type TPreviewResponse,
 } from "../actions";
 import { COURSE_MAP_FIELD, MAX_COURSE_MAP_BYTES } from "../course-map-file";
@@ -26,6 +29,7 @@ import { COURSE_MAP_FIELD, MAX_COURSE_MAP_BYTES } from "../course-map-file";
 type TImportState =
   | { status: "idle" }
   | { status: "failed" }
+  | { status: "preview_outdated" }
   | TCourseMapRefusal
   | {
       status: "imported";
@@ -38,7 +42,15 @@ type TImportState =
       /** The Journey exists but the Learner's first one stays active. */
       journeyKeptInactive?: boolean;
     }
-  | (Extract<TPreviewResponse, { status: "ready" }> & { file: File });
+  | (Extract<TPreviewResponse, { status: "ready" }> & { file: File })
+  | (Extract<TPreviewResponse, { status: "update_ready" }> & { file: File })
+  | (Extract<TImportResponse, { status: "updated" }> & {
+      /** Where the offer to add the new Modules to the Journey stands. */
+      offer?: TNewModulesOffer;
+    });
+
+type TNewModulesOffer =
+  "adding" | "added" | "no_active_journey" | "nothing_to_add" | "failed";
 
 /**
  * Two steps: choosing a file previews it, and confirming imports it. The
@@ -70,7 +82,11 @@ export function CourseMapImport() {
     startTransition(async () => {
       try {
         const result = await previewCourseMapFile(formDataOf(file));
-        setState(result.status === "ready" ? { ...result, file } : result);
+        setState(
+          result.status === "ready" || result.status === "update_ready"
+            ? { ...result, file }
+            : result,
+        );
       } catch {
         setState({ status: "failed" });
       }
@@ -78,18 +94,19 @@ export function CourseMapImport() {
   }
 
   function handleConfirm() {
-    if (state.status !== "ready") return;
+    if (state.status !== "ready" && state.status !== "update_ready") return;
     const { file } = state;
+    const title =
+      state.status === "ready" ? state.preview.title : state.update.title;
 
     startTransition(async () => {
       try {
-        const result = await importCourseMapFile(formDataOf(file));
+        const result = await importCourseMapFile(
+          formDataOf(file),
+          state.status === "ready" ? "new_course" : "update",
+        );
         if (result.status === "imported") {
-          setState({
-            status: "imported",
-            courseId: result.courseId,
-            title: state.preview.title,
-          });
+          setState({ status: "imported", courseId: result.courseId, title });
           return;
         }
         setState(result);
@@ -120,6 +137,52 @@ export function CourseMapImport() {
         setState({ ...imported, journeyFailed: true });
       }
     });
+  }
+
+  function handleAddNewModules() {
+    if (state.status !== "updated") return;
+    const updated = state;
+    setState({ ...updated, offer: "adding" });
+
+    startTransition(async () => {
+      try {
+        const result = await addNewModulesToJourney(
+          updated.update.courseId,
+          updated.newModules.map((module) => module.id),
+        );
+        setState({ ...updated, offer: result.status });
+      } catch {
+        setState({ ...updated, offer: "failed" });
+      }
+    });
+  }
+
+  if (state.status === "updated") {
+    return (
+      <div className="flex flex-col gap-6">
+        <CourseChangesPreview
+          update={state.update}
+          eyebrow="Curso atualizado"
+        />
+        {state.newModules.length > 0 ? (
+          <NewModulesOffer
+            modules={state.newModules}
+            courseId={state.update.courseId}
+            offer={state.offer}
+            isPending={isPending}
+            onAdd={handleAddNewModules}
+          />
+        ) : null}
+        <div className="flex flex-wrap gap-2">
+          <Link
+            href={`/catalogo/cursos/${state.update.courseId}`}
+            className={buttonVariants({ size: "lg", className: "h-11" })}
+          >
+            Ver o curso
+          </Link>
+        </div>
+      </div>
+    );
   }
 
   if (state.status === "imported" && state.journeyKeptInactive) {
@@ -241,7 +304,11 @@ export function CourseMapImport() {
       <div aria-live="polite" className="flex flex-col gap-4">
         {isPending ? (
           <p className="text-muted-foreground">
-            {state.status === "ready" ? "Importando…" : "Lendo o arquivo…"}
+            {state.status === "ready"
+              ? "Importando…"
+              : state.status === "update_ready"
+                ? "Atualizando…"
+                : "Lendo o arquivo…"}
           </p>
         ) : null}
         <ImportStateView state={state} />
@@ -265,7 +332,116 @@ export function CourseMapImport() {
           </Link>
         </div>
       ) : null}
+
+      {state.status === "update_ready" ? (
+        <div className="flex flex-wrap gap-2">
+          {state.update.hasChanges ? (
+            <Button
+              size="lg"
+              className="h-11"
+              disabled={isPending}
+              onClick={handleConfirm}
+            >
+              Confirmar atualização
+            </Button>
+          ) : null}
+          <Link
+            href={`/catalogo/cursos/${state.update.courseId}`}
+            className={
+              state.update.hasChanges
+                ? "inline-flex h-11 items-center rounded-lg px-3 font-medium text-sm hover:bg-muted"
+                : buttonVariants({ size: "lg", className: "h-11" })
+            }
+          >
+            {state.update.hasChanges ? "Cancelar" : "Ver o curso"}
+          </Link>
+        </div>
+      ) : null}
     </div>
+  );
+}
+
+function NewModulesOffer({
+  modules,
+  courseId,
+  offer,
+  isPending,
+  onAdd,
+}: {
+  modules: { id: string; title: string }[];
+  courseId: string;
+  offer: TNewModulesOffer | undefined;
+  isPending: boolean;
+  onAdd: () => void;
+}) {
+  return (
+    <section
+      aria-labelledby="new-modules-title"
+      className="flex flex-col gap-3 rounded-xl border bg-card p-5"
+    >
+      <div className="flex flex-col gap-1">
+        <h2 id="new-modules-title" className="font-semibold text-lg">
+          {formatCount(modules.length, "módulo novo", "módulos novos")}
+        </h2>
+        <p className="text-muted-foreground text-sm">
+          Eles não entraram em nenhuma jornada. Quer adicioná-los ao fim da sua
+          jornada ativa, numa fase nova? As outras fases ficam como estão.
+        </p>
+      </div>
+      <ul className="flex flex-col gap-1 text-sm">
+        {modules.map((module) => (
+          <li key={module.id}>
+            <Link
+              href={`/catalogo/cursos/${courseId}/modulos/${module.id}`}
+              className="underline-offset-4 hover:underline"
+            >
+              {module.title}
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <div aria-live="polite" className="flex flex-col gap-2">
+        {offer === "added" ? (
+          <p className="font-medium text-sm">
+            Adicionados numa fase nova da jornada ativa.{" "}
+            <Link
+              href="/"
+              className="text-accent-foreground underline underline-offset-4"
+            >
+              Ver a jornada
+            </Link>
+          </p>
+        ) : null}
+        {offer === "no_active_journey" ? (
+          <p className="text-muted-foreground text-sm">
+            Você ainda não tem uma jornada ativa.
+          </p>
+        ) : null}
+        {offer === "nothing_to_add" ? (
+          <p className="text-muted-foreground text-sm">
+            Eles já estão na sua jornada ativa.
+          </p>
+        ) : null}
+        {offer === "failed" ? (
+          <p role="alert" className="text-destructive text-sm">
+            Algo deu errado ao adicionar os módulos. Tente de novo em instantes.
+          </p>
+        ) : null}
+        {offer === "added" ||
+        offer === "no_active_journey" ||
+        offer === "nothing_to_add" ? null : (
+          <Button
+            size="lg"
+            variant="outline"
+            className="h-11 w-fit"
+            disabled={isPending}
+            onClick={onAdd}
+          >
+            {offer === "adding" ? "Adicionando…" : "Adicionar à jornada ativa"}
+          </Button>
+        )}
+      </div>
+    </section>
   );
 }
 
@@ -279,9 +455,17 @@ function ImportStateView({ state }: { state: TImportState }) {
   switch (state.status) {
     case "idle":
     case "imported":
+    case "updated":
       return null;
     case "ready":
       return <CourseMapPreview preview={state.preview} />;
+    case "update_ready":
+      return (
+        <CourseChangesPreview
+          update={state.update}
+          eyebrow="Pré-visualização"
+        />
+      );
     case "too_big":
       return (
         <Refusal title="O arquivo é grande demais">
@@ -302,19 +486,10 @@ function ImportStateView({ state }: { state: TImportState }) {
           Não foi possível concluir agora. Tente de novo em instantes.
         </Refusal>
       );
-    case "already_in_catalog":
+    case "preview_outdated":
       return (
-        <Refusal title="Este curso já está no seu catálogo">
-          <span>
-            Você já importou este curso como “{state.course.title}”. Atualizar
-            um curso já importado ainda não é possível, então nada foi alterado.{" "}
-          </span>
-          <Link
-            href={`/catalogo/cursos/${state.course.id}`}
-            className="font-medium text-accent-foreground underline underline-offset-4"
-          >
-            Ver o curso
-          </Link>
+        <Refusal title="O catálogo mudou desde a pré-visualização">
+          Nada foi salvo. Escolha o arquivo de novo para ver o que muda agora.
         </Refusal>
       );
     case "invalid":

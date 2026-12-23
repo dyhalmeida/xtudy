@@ -30,6 +30,7 @@ export function toJourneyPhases(journey: ActiveJourney): IJourneyPhase[] {
         url: lesson.url,
         completedOn: lesson.completedOn,
         group: lesson.group,
+        archived: lesson.archived,
       })),
       collapsed:
         module.lessons === null

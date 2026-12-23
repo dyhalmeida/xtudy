@@ -1,5 +1,10 @@
 import type { Database } from "@/server/db/client";
 import {
+  type AddModulesInput,
+  type AddModulesResult,
+  addModulesToActiveJourney,
+} from "./add-modules-to-active-journey";
+import {
   cancelPurchase,
   type PurchaseCancellationResult,
 } from "./cancel-purchase";
@@ -33,6 +38,7 @@ import {
   renamePhase,
 } from "./edit-phases";
 import {
+  type CourseMapImportInput,
   type CourseMapImportResult,
   importCourseMap,
 } from "./import-course-map";
@@ -83,7 +89,7 @@ export type Application = {
   importCourseMap: (
     learner: Learner,
     now: Date,
-    input: CourseMapInput,
+    input: CourseMapImportInput,
   ) => Promise<CourseMapImportResult>;
   readCatalog: (learner: Learner, now: Date) => Promise<CatalogCourse[]>;
   readCourse: (
@@ -189,6 +195,11 @@ export type Application = {
     now: Date,
     input: { purchaseId: string },
   ) => Promise<PurchaseCancellationResult>;
+  addModulesToActiveJourney: (
+    learner: Learner,
+    now: Date,
+    input: AddModulesInput,
+  ) => Promise<AddModulesResult>;
 };
 
 export function createApplication(db: Database): Application {
@@ -232,5 +243,7 @@ export function createApplication(db: Database): Application {
       purchaseReward(db, learner, now, input),
     cancelPurchase: (learner, now, input) =>
       cancelPurchase(db, learner, now, input),
+    addModulesToActiveJourney: (learner, now, input) =>
+      addModulesToActiveJourney(db, learner, now, input),
   };
 }

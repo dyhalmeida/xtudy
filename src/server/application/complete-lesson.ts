@@ -4,6 +4,7 @@ import { course, lesson, lessonCompletion } from "@/server/db/schema";
 import { isCatalogId } from "./catalog-ids";
 import type { Learner } from "./learner";
 import { lessonReward } from "./lesson-xp";
+import { FOREIGN_KEY_VIOLATION, hasPostgresCode } from "./postgres-error";
 import { completableStudyDays } from "./study-day";
 
 export type LessonCompletionInput = {
@@ -54,18 +55,27 @@ export async function completeLesson(
   if (!found) return { status: "lesson_not_found" };
 
   const reward = lessonReward(found);
-  const [created] = await db
-    .insert(lessonCompletion)
-    .values({
-      learnerId: learner.id,
-      lessonId: input.lessonId,
-      studyDay: input.studyDay,
-      xp: reward.xp,
-      studyTimeSeconds: reward.studyTimeSeconds,
-      completedAt: now,
-    })
-    .onConflictDoNothing({ target: lessonCompletion.lessonId })
-    .returning(completionColumns);
+  let created: CompletedLesson | undefined;
+  try {
+    [created] = await db
+      .insert(lessonCompletion)
+      .values({
+        learnerId: learner.id,
+        lessonId: input.lessonId,
+        studyDay: input.studyDay,
+        xp: reward.xp,
+        studyTimeSeconds: reward.studyTimeSeconds,
+        completedAt: now,
+      })
+      .onConflictDoNothing({ target: lessonCompletion.lessonId })
+      .returning(completionColumns);
+  } catch (error) {
+    // A re-import removed the Lesson after it was read above.
+    if (hasPostgresCode(error, FOREIGN_KEY_VIOLATION)) {
+      return { status: "lesson_not_found" };
+    }
+    throw error;
+  }
   if (created) return { status: "completed", completion: created };
 
   const [existing] = await db

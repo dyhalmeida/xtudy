@@ -165,6 +165,7 @@ describe("readCourseModule", () => {
             type: "video",
             url: "https://cursos.exemplo.test/astronomia/aulas/les-welcome",
             durationSeconds: 245,
+            archived: false,
           },
         ],
       },
@@ -177,6 +178,7 @@ describe("readCourseModule", () => {
             type: "video",
             url: "https://cursos.exemplo.test/astronomia/aulas/les-constellations",
             durationSeconds: 1290,
+            archived: false,
           },
           {
             id: expect.any(String),
@@ -184,6 +186,7 @@ describe("readCourseModule", () => {
             type: "text",
             url: "https://cursos.exemplo.test/astronomia/aulas/les-star-chart",
             durationSeconds: null,
+            archived: false,
           },
         ],
       },

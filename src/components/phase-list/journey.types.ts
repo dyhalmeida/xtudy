@@ -18,6 +18,11 @@ export interface IJourneyLesson {
   completedOn: string | null;
   /** Lesson Group label, when the Course has one. */
   group: string | null;
+  /**
+   * An Archived Lesson: completed, then gone from the original platform. It
+   * keeps its completion and XP but has no link to open.
+   */
+  archived?: boolean;
 }
 
 export interface IJourneyModule {

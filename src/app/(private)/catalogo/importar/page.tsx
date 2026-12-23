@@ -24,8 +24,9 @@ export default function ImportCoursePage() {
           Importar mapa do curso
         </h1>
         <p className="max-w-2xl text-muted-foreground">
-          Escolha o arquivo e confira a pré-visualização. Nada é salvo até você
-          confirmar.
+          Escolha o arquivo e confira a pré-visualização. Se o curso já estiver
+          no seu catálogo, ele é atualizado sem perder as aulas concluídas nem o
+          XP. Nada é salvo até você confirmar.
         </p>
       </header>
 

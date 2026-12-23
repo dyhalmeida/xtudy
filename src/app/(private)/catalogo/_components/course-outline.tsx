@@ -81,8 +81,13 @@ export function CourseOutlineView({ course }: ICourseOutlineProps) {
                       {module.number}
                     </span>
                     <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                      <span className="font-medium text-sm">
-                        {module.title}
+                      <span className="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium text-sm">
+                        <span>{module.title}</span>
+                        {module.archived ? (
+                          <span className="rounded-full bg-muted px-2 py-0.5 font-normal text-muted-foreground text-xs">
+                            Módulo arquivado
+                          </span>
+                        ) : null}
                       </span>
                       <span className="text-muted-foreground text-xs tabular-nums">
                         {describeTotals(module)}

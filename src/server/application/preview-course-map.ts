@@ -11,6 +11,8 @@ import {
   readCourseMapInput,
 } from "./course-map-input";
 import type { Learner } from "./learner";
+import type { CourseChanges } from "./plan-course-update";
+import { previewCourseUpdate } from "./update-course";
 
 export type PreviewModule = {
   title: string;
@@ -42,16 +44,27 @@ export type CoursePreview = Pick<
   videosWithoutDuration: { moduleTitle: string; lessonTitle: string }[];
 };
 
+/** A re-import: the Course is already in the Catalog. */
+export type CourseUpdatePreview = {
+  courseId: string;
+  /** The Course's title in the Catalog, before the re-import. */
+  title: string;
+  changes: CourseChanges;
+};
+
 export type CourseMapPreviewResult =
-  { status: "ready"; preview: CoursePreview } | CourseMapRefusal;
+  | { status: "ready"; preview: CoursePreview }
+  | { status: "update_ready"; update: CourseUpdatePreview }
+  | CourseMapRefusal;
 
 /**
- * Shows what importing a Course Map would add to the Catalog. Saves nothing.
+ * Shows what importing a Course Map would add to the Catalog or, when the
+ * Course is already there, what re-importing it would change. Saves nothing.
  */
 export async function previewCourseMap(
   db: Database,
   learner: Learner,
-  _now: Date,
+  now: Date,
   input: CourseMapInput,
 ): Promise<CourseMapPreviewResult> {
   const read = readCourseMapInput(input);
@@ -62,7 +75,19 @@ export async function previewCourseMap(
     learner,
     read.map.course.sourceId,
   );
-  if (existing) return { status: "already_in_catalog", course: existing };
+  if (existing) {
+    const changes = await previewCourseUpdate(
+      db,
+      learner,
+      now,
+      existing.id,
+      read.map,
+    );
+    return {
+      status: "update_ready",
+      update: { courseId: existing.id, title: existing.title, changes },
+    };
+  }
 
   return { status: "ready", preview: previewOf(read.map) };
 }

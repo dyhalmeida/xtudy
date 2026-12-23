@@ -1,5 +1,6 @@
 import { cn } from "cn";
 import { CircleCheckIcon, CircleIcon, ExternalLinkIcon } from "lucide-react";
+import { ArchivedLessonBadge } from "@/components/archived-lesson-badge/archived-lesson-badge";
 import { CompleteLessonDialog } from "@/components/complete-lesson-dialog/complete-lesson-dialog";
 import type {
   IJourneyLesson,
@@ -52,11 +53,12 @@ export function LessonRow({ lesson, completion }: ILessonRowProps) {
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <p
           className={cn(
-            "text-sm",
+            "flex flex-wrap items-center gap-x-2 gap-y-1 text-sm",
             isCompleted ? "text-muted-foreground" : "font-medium",
           )}
         >
-          {lesson.title}
+          <span>{lesson.title}</span>
+          {lesson.archived ? <ArchivedLessonBadge /> : null}
         </p>
         <p className="flex flex-wrap items-center gap-x-1.5 text-muted-foreground text-xs">
           <span>{LESSON_TYPE_LABEL[lesson.type]}</span>
@@ -73,7 +75,7 @@ export function LessonRow({ lesson, completion }: ILessonRowProps) {
         </p>
       </div>
 
-      {isHttpsUrl(lesson.url) ? (
+      {!lesson.archived && isHttpsUrl(lesson.url) ? (
         <a
           href={lesson.url}
           target="_blank"
