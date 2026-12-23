@@ -1,5 +1,9 @@
 import type { Database } from "@/server/db/client";
 import {
+  cancelPurchase,
+  type PurchaseCancellationResult,
+} from "./cancel-purchase";
+import {
   completeLesson,
   type LessonCompletionInput,
   type LessonCompletionResult,
@@ -79,6 +83,11 @@ export type Application = {
     now: Date,
     input: { rewardId: string },
   ) => Promise<RewardPurchaseResult>;
+  cancelPurchase: (
+    learner: Learner,
+    now: Date,
+    input: { purchaseId: string },
+  ) => Promise<PurchaseCancellationResult>;
 };
 
 export function createApplication(db: Database): Application {
@@ -101,5 +110,7 @@ export function createApplication(db: Database): Application {
     readStore: (learner, now) => readStore(db, learner, now),
     purchaseReward: (learner, now, input) =>
       purchaseReward(db, learner, now, input),
+    cancelPurchase: (learner, now, input) =>
+      cancelPurchase(db, learner, now, input),
   };
 }
