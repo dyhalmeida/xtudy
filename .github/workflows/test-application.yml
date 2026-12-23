@@ -1,0 +1,48 @@
+name: Test (application)
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test-application:
+    name: Test (application)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      database:
+        image: postgres:19.0
+        env:
+          POSTGRES_USER: local_user
+          POSTGRES_PASSWORD: local_password
+          POSTGRES_DB: xtudy
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U local_user -d xtudy"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      TEST_DATABASE_SERVER_URL: postgres://local_user:local_password@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ./.github/actions/setup
+
+      - name: Check that migrations match the schema
+        run: |
+          pnpm db:generate
+          git add --intent-to-add drizzle
+          git diff --exit-code -- drizzle
+
+      - name: Test (application)
+        run: pnpm test:application
