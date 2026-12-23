@@ -7,6 +7,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { requireSignedIn } from "@/server/auth/session";
 
 import { CatalogCourseItem } from "./_components/catalog-course-item";
+import { LOADING_NOTICE } from "./_components/loading-notice";
 
 export const metadata: Metadata = { title: "Catálogo · Xtudy" };
 
@@ -31,7 +32,7 @@ export default function CatalogPage() {
         </Link>
       </header>
 
-      <Suspense fallback={<p className="text-muted-foreground">Carregando…</p>}>
+      <Suspense fallback={LOADING_NOTICE}>
         <CatalogCourses />
       </Suspense>
     </>

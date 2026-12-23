@@ -6,6 +6,7 @@ import { requireSignedIn } from "@/server/auth/session";
 
 import { BackLink } from "../../../../_components/back-link";
 import { CourseModuleView } from "../../../../_components/course-module-view";
+import { LOADING_NOTICE } from "../../../../_components/loading-notice";
 
 export const metadata: Metadata = { title: "Módulo · Xtudy" };
 
@@ -14,7 +15,7 @@ type TModulePageProps =
 
 export default function ModulePage({ params }: TModulePageProps) {
   return (
-    <Suspense fallback={<p className="text-muted-foreground">Carregando…</p>}>
+    <Suspense fallback={LOADING_NOTICE}>
       <CourseModule params={params} />
     </Suspense>
   );

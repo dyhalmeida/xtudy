@@ -6,6 +6,7 @@ import { requireSignedIn } from "@/server/auth/session";
 
 import { BackLink } from "../../_components/back-link";
 import { CourseOutlineView } from "../../_components/course-outline";
+import { LOADING_NOTICE } from "../../_components/loading-notice";
 
 export const metadata: Metadata = { title: "Curso · Xtudy" };
 
@@ -15,7 +16,7 @@ export default function CoursePage({
   return (
     <>
       <BackLink href="/catalogo" label="Catálogo" />
-      <Suspense fallback={<p className="text-muted-foreground">Carregando…</p>}>
+      <Suspense fallback={LOADING_NOTICE}>
         <Course params={params} />
       </Suspense>
     </>
