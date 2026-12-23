@@ -1,15 +1,14 @@
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import type { Database } from "@/server/db/client";
 import {
   course,
   courseModule,
   courseSection,
-  journey,
-  learner as learnerTable,
   phase,
   phaseModule,
 } from "@/server/db/schema";
 import { isCatalogId } from "./catalog-ids";
+import { insertJourney } from "./journey-edit";
 import type { Learner } from "./learner";
 
 export type DefaultJourneyResult =
@@ -33,7 +32,7 @@ export type DefaultJourneyResult =
 export async function createDefaultJourney(
   db: Database,
   learner: Learner,
-  _now: Date,
+  now: Date,
   input: { courseId: string },
 ): Promise<DefaultJourneyResult> {
   if (!isCatalogId(input.courseId)) return { status: "course_not_found" };
@@ -47,24 +46,8 @@ export async function createDefaultJourney(
       );
     if (!found) return { status: "course_not_found" } as const;
 
-    // Serializes this Learner's Journey creations, so two at once cannot both
-    // decide they are the first.
-    await tx
-      .select({ id: learnerTable.id })
-      .from(learnerTable)
-      .where(eq(learnerTable.id, learner.id))
-      .for("update");
-    const [existing] = await tx
-      .select({ count: sql<number>`count(*)::int` })
-      .from(journey)
-      .where(eq(journey.learnerId, learner.id));
-    const active = (existing?.count ?? 0) === 0;
-
-    const [created] = await tx
-      .insert(journey)
-      .values({ learnerId: learner.id, title: found.title, active })
-      .returning({ id: journey.id });
-    if (!created) throw new Error("The Journey was not saved");
+    const created = await insertJourney(tx, learner, found.title, now);
+    const { active } = created;
 
     const [sections, modules] = await Promise.all([
       tx
@@ -103,8 +86,8 @@ export async function createDefaultJourney(
     const phaseIdAt = new Map(phases.map((row) => [row.position, row.id]));
 
     // The Modules here come from the Course just checked above. Whatever adds
-    // Modules to a Journey later (#17) must check that each one belongs to a
-    // Course of the same Learner: the database does not.
+    // Modules to a Journey later must check that each one belongs to a Course
+    // of the same Learner, as `addModule` does: the database does not.
     await tx.insert(phaseModule).values(
       plan.flatMap((item, phasePosition) =>
         item.moduleIds.map((moduleId, position) => ({

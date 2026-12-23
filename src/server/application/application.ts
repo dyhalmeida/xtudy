@@ -4,11 +4,20 @@ import {
   createDefaultJourney,
   type DefaultJourneyResult,
 } from "./create-default-journey";
+import { type CreateJourneyResult, createJourney } from "./create-journey";
 import {
   type CourseMapImportResult,
   importCourseMap,
 } from "./import-course-map";
 import type { Learner } from "./learner";
+import {
+  type ActivateJourneyResult,
+  activateJourney,
+  type DeleteJourneyResult,
+  deleteJourney,
+  type RenameJourneyResult,
+  renameJourney,
+} from "./manage-journeys";
 import {
   type CourseMapPreviewResult,
   previewCourseMap,
@@ -21,6 +30,12 @@ import {
   type CourseModuleDetail,
   readCourseModule,
 } from "./read-course-module";
+import {
+  type JourneyDetail,
+  type JourneySummary,
+  listJourneys,
+  readJourney,
+} from "./read-journeys";
 
 /**
  * The application layer: every system operation the app offers. Each one
@@ -59,6 +74,32 @@ export type Application = {
     learner: Learner,
     now: Date,
   ) => Promise<ActiveJourney | null>;
+  createJourney: (
+    learner: Learner,
+    now: Date,
+    input: { title: string },
+  ) => Promise<CreateJourneyResult>;
+  listJourneys: (learner: Learner, now: Date) => Promise<JourneySummary[]>;
+  readJourney: (
+    learner: Learner,
+    now: Date,
+    input: { journeyId: string },
+  ) => Promise<JourneyDetail | null>;
+  renameJourney: (
+    learner: Learner,
+    now: Date,
+    input: { journeyId: string; title: string },
+  ) => Promise<RenameJourneyResult>;
+  activateJourney: (
+    learner: Learner,
+    now: Date,
+    input: { journeyId: string },
+  ) => Promise<ActivateJourneyResult>;
+  deleteJourney: (
+    learner: Learner,
+    now: Date,
+    input: { journeyId: string },
+  ) => Promise<DeleteJourneyResult>;
 };
 
 export function createApplication(db: Database): Application {
@@ -75,5 +116,15 @@ export function createApplication(db: Database): Application {
     createDefaultJourney: (learner, now, input) =>
       createDefaultJourney(db, learner, now, input),
     readActiveJourney: (learner, now) => readActiveJourney(db, learner, now),
+    createJourney: (learner, now, input) =>
+      createJourney(db, learner, now, input),
+    listJourneys: (learner, now) => listJourneys(db, learner, now),
+    readJourney: (learner, now, input) => readJourney(db, learner, now, input),
+    renameJourney: (learner, now, input) =>
+      renameJourney(db, learner, now, input),
+    activateJourney: (learner, now, input) =>
+      activateJourney(db, learner, now, input),
+    deleteJourney: (learner, now, input) =>
+      deleteJourney(db, learner, now, input),
   };
 }
