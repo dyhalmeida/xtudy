@@ -2,13 +2,18 @@ import { cn } from "cn";
 import { FlameIcon, MoonIcon, TrophyIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
-export interface IStreakSummaryProps {
+interface IStreakSummaryBaseProps {
   currentStreak: number;
   bestStreak: number;
-  restDaysInStock: number;
-  restDayStockLimit: number;
   className?: string;
 }
+
+/** Both numbers together, or neither: without them the stock is not shown. */
+type TRestDayStock =
+  | { restDaysInStock: number; restDayStockLimit: number }
+  | { restDaysInStock?: never; restDayStockLimit?: never };
+
+export type IStreakSummaryProps = IStreakSummaryBaseProps & TRestDayStock;
 
 export function StreakSummary({
   currentStreak,
@@ -17,8 +22,17 @@ export function StreakSummary({
   restDayStockLimit,
   className,
 }: IStreakSummaryProps) {
+  const showsRestDays =
+    restDaysInStock !== undefined && restDayStockLimit !== undefined;
+
   return (
-    <dl className={cn("grid grid-cols-3 gap-2", className)}>
+    <dl
+      className={cn(
+        "grid gap-2",
+        showsRestDays ? "grid-cols-3" : "grid-cols-2",
+        className,
+      )}
+    >
       <Stat
         icon={<FlameIcon className="size-4" />}
         term="Sequência"
@@ -29,11 +43,13 @@ export function StreakSummary({
         term="Recorde"
         value={days(bestStreak)}
       />
-      <Stat
-        icon={<MoonIcon className="size-4" />}
-        term="Descanso"
-        value={`${restDaysInStock} de ${restDayStockLimit}`}
-      />
+      {showsRestDays ? (
+        <Stat
+          icon={<MoonIcon className="size-4" />}
+          term="Descanso"
+          value={`${restDaysInStock} de ${restDayStockLimit}`}
+        />
+      ) : null}
     </dl>
   );
 }

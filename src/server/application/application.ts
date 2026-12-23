@@ -48,6 +48,7 @@ import {
 import { type Profile, readProfile } from "./profile";
 import { type ActiveJourney, readActiveJourney } from "./read-active-journey";
 import { type CatalogCourse, readCatalog } from "./read-catalog";
+import { type Consistency, readConsistency } from "./read-consistency";
 import { type CourseOutline, readCourse } from "./read-course";
 import {
   type CourseModuleDetail,
@@ -170,6 +171,7 @@ export type Application = {
     input: LessonCompletionInput,
   ) => Promise<LessonCompletionResult>;
   readXp: (learner: Learner, now: Date) => Promise<LearnerXp>;
+  readConsistency: (learner: Learner, now: Date) => Promise<Consistency>;
 };
 
 export function createApplication(db: Database): Application {
@@ -207,5 +209,6 @@ export function createApplication(db: Database): Application {
     completeLesson: (learner, now, input) =>
       completeLesson(db, learner, now, input),
     readXp: (learner, now) => readXp(db, learner, now),
+    readConsistency: (learner, now) => readConsistency(db, learner, now),
   };
 }

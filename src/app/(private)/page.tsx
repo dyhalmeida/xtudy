@@ -13,6 +13,7 @@ import type { ActiveJourney } from "@/server/application/read-active-journey";
 import { signOut } from "@/server/auth/actions";
 import { requireSignedIn } from "@/server/auth/session";
 
+import { ConsistencySection } from "./_components/consistency-section";
 import { toJourneyPhases } from "./_components/journey-phases";
 import { completeLessonFromJourney } from "./actions";
 import { readLearnerXp } from "./learner-xp";
@@ -157,6 +158,8 @@ function ActiveJourneyView({
               {formatCount(progress.totalLessons, "aula", "aulas")}
             </p>
           </section>
+
+          <ConsistencySection />
         </aside>
 
         <section aria-labelledby="phases-title" className="flex flex-col gap-3">
