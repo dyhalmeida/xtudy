@@ -35,11 +35,20 @@ export function groupCourseChanges(
   changes: CourseChanges,
   listed: number,
 ): TCourseChangeGroup[] {
-  return LEVELS.flatMap((level) =>
-    KINDS.flatMap((kind) => {
-      const all = changes[level].filter((item) => item.kind === kind);
-      if (all.length === 0) return [];
-      return [{ level, kind, items: all.slice(0, listed), count: all.length }];
-    }),
-  );
+  return LEVELS.flatMap((level) => {
+    // One pass over the level's changes, whatever their kind.
+    const byKind = new Map<ChangeKind, TCourseChangeGroup>();
+    for (const item of changes[level]) {
+      const group = byKind.get(item.kind) ?? {
+        level,
+        kind: item.kind,
+        items: [],
+        count: 0,
+      };
+      group.count += 1;
+      if (group.items.length < listed) group.items.push(item);
+      byKind.set(item.kind, group);
+    }
+    return KINDS.flatMap((kind) => byKind.get(kind) ?? []);
+  });
 }

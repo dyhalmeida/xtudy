@@ -11,10 +11,10 @@ import { isCatalogId } from "./catalog-ids";
 import type { Learner } from "./learner";
 
 export type AddModulesInput = {
-  /** Modules of the Learner's Catalog, in the order they should appear. */
+  /** The Course the Modules belong to. The new Phase is named after it. */
+  courseId: string;
+  /** Modules of that Course, in the order they should appear. */
   moduleIds: string[];
-  /** Title of the Phase that receives them. */
-  phaseTitle: string;
 };
 
 export type AddModulesResult =
@@ -35,9 +35,8 @@ export async function addModulesToActiveJourney(
   _now: Date,
   input: AddModulesInput,
 ): Promise<AddModulesResult> {
-  const title = input.phaseTitle.trim();
   const requested = [...new Set(input.moduleIds)].filter(isCatalogId);
-  if (title === "") throw new Error("A Phase needs a title");
+  if (!isCatalogId(input.courseId)) return { status: "nothing_to_add" };
 
   return db.transaction(async (tx) => {
     const [active] = await tx
@@ -50,12 +49,13 @@ export async function addModulesToActiveJourney(
 
     const [owned, held] = await Promise.all([
       tx
-        .select({ id: courseModule.id })
+        .select({ id: courseModule.id, courseTitle: course.title })
         .from(courseModule)
         .innerJoin(course, eq(course.id, courseModule.courseId))
         .where(
           and(
             inArray(courseModule.id, requested),
+            eq(course.id, input.courseId),
             eq(course.learnerId, learner.id),
           ),
         ),
@@ -76,6 +76,7 @@ export async function addModulesToActiveJourney(
     );
     if (moduleIds.length === 0) return { status: "nothing_to_add" } as const;
 
+    const courseTitle = owned[0]?.courseTitle ?? "";
     const [last] = await tx
       .select({
         position: sql<number>`coalesce(max(${phase.position}), -1)::int`,
@@ -86,7 +87,7 @@ export async function addModulesToActiveJourney(
       .insert(phase)
       .values({
         journeyId: active.id,
-        title,
+        title: `Novidades de ${courseTitle}`,
         position: (last?.position ?? -1) + 1,
       })
       .returning({ id: phase.id });

@@ -78,13 +78,11 @@ export async function addNewModulesToJourney(
   moduleIds: string[],
 ): Promise<TAddNewModulesResponse> {
   const { learner, application } = await requireSignedIn();
-  const now = new Date();
-  const found = await application.readCourse(learner, now, { courseId });
-  if (!found) return { status: "nothing_to_add" };
-  const result = await application.addModulesToActiveJourney(learner, now, {
-    moduleIds,
-    phaseTitle: `Novidades de ${found.title}`,
-  });
+  const result = await application.addModulesToActiveJourney(
+    learner,
+    new Date(),
+    { courseId, moduleIds },
+  );
   return { status: result.status };
 }
 

@@ -514,8 +514,8 @@ describe("re-importing a Course already in the Catalog", () => {
     expect(updated.changes.course.fields).toEqual(["order"]);
 
     const added = await app.addModulesToActiveJourney(learner, now, {
+      courseId,
       moduleIds: updated.newModules.map((module) => module.id),
-      phaseTitle: "Novidades do curso",
     });
     expect(added.status).toBe("added");
     const offered = await app.readActiveJourney(learner, now);
@@ -527,7 +527,10 @@ describe("re-importing a Course already in the Catalog", () => {
     ).toEqual([
       { title: "Fundamentos", modules: ["Olhando para o céu"] },
       { title: "Prática", modules: ["Primeira noite de observação"] },
-      { title: "Novidades do curso", modules: ["A Lua"] },
+      {
+        title: "Novidades de Curso Fictício de Astronomia de Bolso",
+        modules: ["A Lua"],
+      },
     ]);
   });
 
@@ -592,8 +595,8 @@ describe("re-importing a Course already in the Catalog", () => {
     const [theirModule] = await modulesOf(other, theirs.courseId);
     const [ownModule] = await modulesOf(learner, courseId);
     const input = {
+      courseId,
       moduleIds: [theirModule?.id ?? "", ownModule?.id ?? "", "not-an-id"],
-      phaseTitle: "Novidades",
     };
 
     const withoutJourney = await app.addModulesToActiveJourney(
