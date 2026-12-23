@@ -71,6 +71,45 @@ export class Browser {
     });
   }
 
+  /**
+   * Submits the form on `page` that holds a button with this accessible name
+   * or text, sending the values the page gave its fields, as a browser does.
+   * `fields` adds to them or replaces them, which is how a test makes a form
+   * name something its page never offered.
+   */
+  async submitFormWith(
+    page: string,
+    buttonLabel: string,
+    fields: Record<string, string> = {},
+  ): Promise<Response> {
+    const html = await (await this.fetch(page)).text();
+    const form = [...html.matchAll(/<form\b[^>]*>([\s\S]*?)<\/form>/g)].find(
+      ([, body]) =>
+        body?.includes(`aria-label="${buttonLabel}"`) ||
+        body?.includes(`>${buttonLabel}</button>`),
+    );
+    if (!form?.[1]) throw new Error(`No form "${buttonLabel}" on ${page}`);
+
+    const values = new Map<string, string>();
+    for (const [tag] of form[1].matchAll(/<input\b[^>]*>/g)) {
+      const name = attributeOf(tag, "name");
+      const type = attributeOf(tag, "type") ?? "text";
+      // Hidden fields and text fields travel with the value the page gave.
+      if (name && (type === "hidden" || type === "text")) {
+        values.set(name, attributeOf(tag, "value") ?? "");
+      }
+    }
+    for (const [name, value] of Object.entries(fields)) values.set(name, value);
+
+    const body = new FormData();
+    for (const [name, value] of values) body.append(name, value);
+    return this.fetch(page, {
+      method: "POST",
+      body,
+      headers: { origin: new URL(this.baseUrl).origin },
+    });
+  }
+
   private storeCookies(response: Response): void {
     for (const header of response.headers.getSetCookie()) {
       const [pair = "", ...attributes] = header.split(";");
@@ -90,4 +129,14 @@ export class Browser {
       else this.cookies.set(name, value);
     }
   }
+}
+
+function attributeOf(tag: string, name: string): string | undefined {
+  const match = tag.match(new RegExp(`\\s${name}="([^"]*)"`));
+  return match?.[1]
+    ?.replaceAll("&quot;", '"')
+    .replaceAll("&#x27;", "'")
+    .replaceAll("&lt;", "<")
+    .replaceAll("&gt;", ">")
+    .replaceAll("&amp;", "&");
 }
