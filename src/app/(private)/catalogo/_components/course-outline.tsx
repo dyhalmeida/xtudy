@@ -66,10 +66,16 @@ export function CourseOutlineView({ course }: ICourseOutlineProps) {
             </summary>
             <ol className="flex flex-col border-t p-2">
               {section.modules.map((module) => (
-                <li key={module.id}>
+                // Off-screen rows skip layout and paint: a Course can have
+                // hundreds of Modules. The focus ring stays inside the row,
+                // which content-visibility clips.
+                <li
+                  key={module.id}
+                  className="[contain-intrinsic-size:auto_3.5rem] [content-visibility:auto]"
+                >
                   <Link
                     href={`/catalogo/cursos/${course.id}/modulos/${module.id}`}
-                    className="group/module flex min-h-14 items-center gap-3 rounded-lg px-3 py-2 outline-none hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring"
+                    className="group/module flex min-h-14 items-center gap-3 rounded-lg px-3 py-2 outline-none hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2"
                   >
                     <span className="w-8 shrink-0 text-muted-foreground text-sm tabular-nums">
                       {module.number}
