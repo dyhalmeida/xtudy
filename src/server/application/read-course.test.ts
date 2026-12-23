@@ -53,6 +53,7 @@ describe("readCourse", () => {
       modules: 3,
       lessons: 7,
       videoDurationSeconds: 2145,
+      videosWithoutDuration: 1,
     });
     expect(
       course?.sections.map((section) => ({

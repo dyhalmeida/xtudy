@@ -39,6 +39,7 @@ export type CourseOutline = {
   modules: number;
   lessons: number;
   videoDurationSeconds: number;
+  videosWithoutDuration: number;
   sections: CourseOutlineSection[];
 };
 
@@ -104,9 +105,11 @@ export async function readCourse(
 
   let lessons = 0;
   let videoDurationSeconds = 0;
+  let videosWithoutDuration = 0;
   for (const row of modules) {
     lessons += row.lessons;
     videoDurationSeconds += row.videoDurationSeconds;
+    videosWithoutDuration += row.videosWithoutDuration;
   }
 
   return {
@@ -115,6 +118,7 @@ export async function readCourse(
     modules: modules.length,
     lessons,
     videoDurationSeconds,
+    videosWithoutDuration,
     sections: outlineSections,
   };
 }

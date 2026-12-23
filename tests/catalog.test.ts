@@ -88,7 +88,9 @@ describe("Catalog pages", () => {
     expect(html).toMatch(/<html[^>]*class="[^"]*\bdark\b/);
     expect(html).toContain('aria-label="Áreas"');
     expect(html).toContain(COURSE_TITLE);
-    expect(html).toContain("3 módulos · 7 aulas · 36 min");
+    expect(html).toContain(
+      "3 módulos · 7 aulas · 36 min · 1 vídeo sem duração",
+    );
   });
 
   it("browses the Course by Module, Lesson Group and Lesson", async () => {

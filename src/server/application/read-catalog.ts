@@ -12,6 +12,7 @@ export type CatalogCourse = {
   lessons: number;
   /** Sum of the known video durations, in seconds. */
   videoDurationSeconds: number;
+  videosWithoutDuration: number;
 };
 
 /** The Courses in the Learner's Catalog, most recently imported first. */
@@ -28,6 +29,7 @@ export async function readCatalog(
       modules: sql<number>`count(distinct ${courseModule.id})::int`,
       lessons: sql<number>`count(${lesson.id})::int`,
       videoDurationSeconds: sql<number>`coalesce(sum(${lesson.durationSeconds}), 0)::int`,
+      videosWithoutDuration: sql<number>`(count(*) filter (where ${lesson.type} = 'video' and ${lesson.durationSeconds} is null))::int`,
     })
     .from(course)
     .leftJoin(courseModule, eq(courseModule.courseId, course.id))
