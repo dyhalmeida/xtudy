@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "cn";
-import { type KeyboardEvent, useId, useRef, useState } from "react";
+import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 
 import { addDays, formatLongDay } from "@/lib/calendar-day";
 
@@ -74,7 +74,14 @@ export function ConsistencyPanel({
   const [activeDate, setActiveDate] = useState(today);
   const [hoveredDate, setHoveredDate] = useState<string | null>(null);
   const buttons = useRef(new Map<string, HTMLButtonElement>());
+  const scroller = useRef<HTMLDivElement>(null);
   const helpId = useId();
+
+  // When the weeks do not fit, start scrolled to the most recent ones.
+  useEffect(() => {
+    const element = scroller.current;
+    if (element) element.scrollLeft = element.scrollWidth;
+  }, []);
 
   const shownDate = hoveredDate ?? activeDate;
   const shown = cells.get(shownDate) ?? cells.get(today);
@@ -95,8 +102,8 @@ export function ConsistencyPanel({
 
   return (
     <div className={cn("flex flex-col gap-3", className)}>
-      <div className="overflow-x-auto pb-1">
-        <div className="grid w-full min-w-max grid-cols-[auto_1fr] gap-x-2 gap-y-1">
+      <div ref={scroller} className="overflow-x-auto pb-1">
+        <div className="grid w-full grid-cols-[auto_1fr] gap-x-2 gap-y-1">
           <span aria-hidden="true" />
           <div
             aria-hidden="true"
