@@ -6,6 +6,24 @@ import {
 } from "./create-default-journey";
 import { type CreateJourneyResult, createJourney } from "./create-journey";
 import {
+  type AddModuleResult,
+  addModule,
+  type MoveModuleResult,
+  moveModule,
+  type RemoveModuleResult,
+  removeModule,
+} from "./edit-phase-modules";
+import {
+  type CreatePhaseResult,
+  createPhase,
+  type DeletePhaseResult,
+  deletePhase,
+  type MovePhaseResult,
+  movePhase,
+  type RenamePhaseResult,
+  renamePhase,
+} from "./edit-phases";
+import {
   type CourseMapImportResult,
   importCourseMap,
 } from "./import-course-map";
@@ -100,6 +118,46 @@ export type Application = {
     now: Date,
     input: { journeyId: string },
   ) => Promise<DeleteJourneyResult>;
+  createPhase: (
+    learner: Learner,
+    now: Date,
+    input: { journeyId: string; title: string },
+  ) => Promise<CreatePhaseResult>;
+  renamePhase: (
+    learner: Learner,
+    now: Date,
+    input: { journeyId: string; phaseId: string; title: string },
+  ) => Promise<RenamePhaseResult>;
+  movePhase: (
+    learner: Learner,
+    now: Date,
+    input: { journeyId: string; phaseId: string; toIndex: number },
+  ) => Promise<MovePhaseResult>;
+  deletePhase: (
+    learner: Learner,
+    now: Date,
+    input: { journeyId: string; phaseId: string },
+  ) => Promise<DeletePhaseResult>;
+  addModule: (
+    learner: Learner,
+    now: Date,
+    input: { journeyId: string; phaseId: string; moduleId: string },
+  ) => Promise<AddModuleResult>;
+  moveModule: (
+    learner: Learner,
+    now: Date,
+    input: {
+      journeyId: string;
+      moduleId: string;
+      toPhaseId: string;
+      toIndex: number;
+    },
+  ) => Promise<MoveModuleResult>;
+  removeModule: (
+    learner: Learner,
+    now: Date,
+    input: { journeyId: string; moduleId: string },
+  ) => Promise<RemoveModuleResult>;
 };
 
 export function createApplication(db: Database): Application {
@@ -126,5 +184,13 @@ export function createApplication(db: Database): Application {
       activateJourney(db, learner, now, input),
     deleteJourney: (learner, now, input) =>
       deleteJourney(db, learner, now, input),
+    createPhase: (learner, now, input) => createPhase(db, learner, now, input),
+    renamePhase: (learner, now, input) => renamePhase(db, learner, now, input),
+    movePhase: (learner, now, input) => movePhase(db, learner, now, input),
+    deletePhase: (learner, now, input) => deletePhase(db, learner, now, input),
+    addModule: (learner, now, input) => addModule(db, learner, now, input),
+    moveModule: (learner, now, input) => moveModule(db, learner, now, input),
+    removeModule: (learner, now, input) =>
+      removeModule(db, learner, now, input),
   };
 }
