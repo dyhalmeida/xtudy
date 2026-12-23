@@ -6,7 +6,11 @@ import { LOADING_NOTICE } from "@/app/(private)/catalogo/_components/loading-not
 import { isCatalogId } from "@/server/application/catalog-ids";
 import { requireSignedIn } from "@/server/auth/session";
 import { NoticeBanner } from "../../../../_components/notice-banner";
-import { describeNotice, NOTICE_PARAM } from "../../../../_components/notices";
+import {
+  describeNotice,
+  firstParam,
+  NOTICE_PARAM,
+} from "../../../../_components/notices";
 import { ModulePicker } from "./_components/module-picker";
 
 export const metadata: Metadata = { title: "Adicionar módulo · Xtudy" };
@@ -20,10 +24,6 @@ export default function AddModulePage({ params, searchParams }: TPickerProps) {
       <AddModule params={params} searchParams={searchParams} />
     </Suspense>
   );
-}
-
-function first(value: string | string[] | undefined): string | undefined {
-  return Array.isArray(value) ? value[0] : value;
 }
 
 async function AddModule({
@@ -40,7 +40,7 @@ async function AddModule({
   const phase = journey?.phases.find((item) => item.id === phaseId);
   if (!journey || !phase) notFound();
 
-  const asked = first(query.curso);
+  const asked = firstParam(query.curso);
   const courseId =
     asked && isCatalogId(asked) && catalog.some((item) => item.id === asked)
       ? asked
@@ -53,7 +53,7 @@ async function AddModule({
     <>
       <BackLink href={`/jornadas/${journey.id}`} label={journey.title} />
       <NoticeBanner
-        notice={describeNotice(first(query[NOTICE_PARAM]), {
+        notice={describeNotice(firstParam(query[NOTICE_PARAM]), {
           journeyTitle: journey.title,
         })}
       />

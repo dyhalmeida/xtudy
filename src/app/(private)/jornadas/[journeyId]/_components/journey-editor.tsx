@@ -71,9 +71,11 @@ export function JourneyEditor({ journey }: IJourneyEditorProps) {
                   phase={phase}
                   index={index}
                   count={phases.length}
-                  otherPhases={phases
-                    .filter((other) => other.id !== phase.id)
-                    .map(({ id, title }) => ({ id, title }))}
+                  otherPhases={phases.flatMap((other) =>
+                    other.id === phase.id
+                      ? []
+                      : [{ id: other.id, title: other.title }],
+                  )}
                 />
               </li>
             ))}

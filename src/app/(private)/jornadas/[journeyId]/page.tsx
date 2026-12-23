@@ -5,7 +5,11 @@ import { BackLink } from "@/app/(private)/catalogo/_components/back-link";
 import { LOADING_NOTICE } from "@/app/(private)/catalogo/_components/loading-notice";
 import { requireSignedIn } from "@/server/auth/session";
 import { NoticeBanner } from "../_components/notice-banner";
-import { describeNotice, NOTICE_PARAM } from "../_components/notices";
+import {
+  describeNotice,
+  firstParam,
+  NOTICE_PARAM,
+} from "../_components/notices";
 import { JourneyEditor } from "./_components/journey-editor";
 
 export const metadata: Metadata = { title: "Editar jornada · Xtudy" };
@@ -40,8 +44,7 @@ async function Journey({
   });
   if (!journey) notFound();
 
-  const code = query[NOTICE_PARAM];
-  const notice = describeNotice(Array.isArray(code) ? code[0] : code, {
+  const notice = describeNotice(firstParam(query[NOTICE_PARAM]), {
     journeyTitle: journey.title,
   });
 

@@ -7,6 +7,7 @@ import { JourneyList } from "./_components/journey-list";
 import { NoticeBanner } from "./_components/notice-banner";
 import {
   describeNotice,
+  firstParam,
   NOTICE_JOURNEY_PARAM,
   NOTICE_PARAM,
 } from "./_components/notices";
@@ -35,10 +36,6 @@ export default function JourneysPage({ searchParams }: PageProps<"/jornadas">) {
   );
 }
 
-function first(value: string | string[] | undefined): string | undefined {
-  return Array.isArray(value) ? value[0] : value;
-}
-
 async function Journeys({
   searchParams,
 }: Pick<PageProps<"/jornadas">, "searchParams">) {
@@ -48,9 +45,9 @@ async function Journeys({
   ]);
   const journeys = await application.listJourneys(learner, new Date());
   const mentioned = journeys.find(
-    (journey) => journey.id === first(query[NOTICE_JOURNEY_PARAM]),
+    (journey) => journey.id === firstParam(query[NOTICE_JOURNEY_PARAM]),
   );
-  const notice = describeNotice(first(query[NOTICE_PARAM]), {
+  const notice = describeNotice(firstParam(query[NOTICE_PARAM]), {
     journeyTitle: mentioned?.title,
   });
 

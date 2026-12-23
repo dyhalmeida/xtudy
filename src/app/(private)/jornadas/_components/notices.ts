@@ -95,3 +95,10 @@ export function describeNotice(
       return null;
   }
 }
+
+/** A query parameter's first value: Next.js gives an array when it repeats. */
+export function firstParam(
+  value: string | string[] | undefined,
+): string | undefined {
+  return Array.isArray(value) ? value[0] : value;
+}

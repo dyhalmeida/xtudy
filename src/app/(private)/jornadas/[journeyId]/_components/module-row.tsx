@@ -32,7 +32,7 @@ export function ModuleRow({
   return (
     <li
       id={`modulo-${module.id}`}
-      className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-lg border bg-background p-3"
+      className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-lg border bg-background p-3 [contain-intrinsic-size:auto_5rem] [content-visibility:auto]"
     >
       <div className="flex min-w-48 flex-1 flex-col gap-0.5">
         <Link
