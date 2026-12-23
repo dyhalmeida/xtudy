@@ -27,7 +27,13 @@ type TImportState =
   | { status: "idle" }
   | { status: "failed" }
   | TCourseMapRefusal
-  | { status: "imported"; courseId: string; title: string }
+  | {
+      status: "imported";
+      courseId: string;
+      title: string;
+      /** The Journey could not be created: the choice stays on screen. */
+      journeyFailed?: boolean;
+    }
   | (Extract<TPreviewResponse, { status: "ready" }> & { file: File });
 
 /**
@@ -91,18 +97,18 @@ export function CourseMapImport() {
 
   function handleStartJourney() {
     if (state.status !== "imported") return;
-    const { courseId } = state;
+    const imported = state;
 
     startTransition(async () => {
       try {
-        const result = await startJourneyFromCourse(courseId);
+        const result = await startJourneyFromCourse(imported.courseId);
         if (result.status === "started") {
           router.push("/");
           return;
         }
-        setState({ status: "failed" });
+        setState({ ...imported, journeyFailed: true });
       } catch {
-        setState({ status: "failed" });
+        setState({ ...imported, journeyFailed: true });
       }
     });
   }
@@ -123,6 +129,12 @@ export function CourseMapImport() {
             tem seções.
           </p>
         </div>
+        {state.journeyFailed ? (
+          <p role="alert" className="text-destructive text-sm">
+            Algo deu errado ao criar a jornada. O curso continua no seu
+            catálogo: tente de novo em instantes.
+          </p>
+        ) : null}
         <div aria-live="polite" className="flex flex-wrap items-center gap-2">
           <Button
             size="lg"
