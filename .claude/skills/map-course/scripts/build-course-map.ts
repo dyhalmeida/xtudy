@@ -42,6 +42,10 @@ function parseArguments(args: string[]) {
   return { input, output, sections };
 }
 
+function plural(count: number, word: string): string {
+  return `${count} ${word}${count === 1 ? "" : "s"}`;
+}
+
 function build(args: string[]): string {
   const { input, output, sections } = parseArguments(args);
 
@@ -69,7 +73,11 @@ function build(args: string[]): string {
   const { totals, warnings } = result;
   const lines = [
     `Wrote a ${result.map.completeness} Course Map to ${output}`,
-    `  ${totals.sections} sections, ${totals.modules} modules, ${totals.lessons} lessons`,
+    `  ${[
+      plural(totals.sections, "section"),
+      plural(totals.modules, "module"),
+      plural(totals.lessons, "lesson"),
+    ].join(", ")}`,
   ];
   if (totals.sectionsUnderConstruction.length > 0) {
     lines.push(
