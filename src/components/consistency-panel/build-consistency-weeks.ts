@@ -6,6 +6,15 @@ import type {
   TConsistencyWeek,
 } from "./consistency-panel.types";
 
+/** First and last day of the grid: Sundays to Saturdays, ending this week. */
+export function consistencyWindow(
+  today: string,
+  weeks: number,
+): { firstDay: string; lastDay: string } {
+  const lastDay = addDays(today, 6 - weekdayOf(today));
+  return { firstDay: addDays(lastDay, 1 - weeks * 7), lastDay };
+}
+
 /**
  * Lays out the last `weeks` weeks up to the one holding `today`, Sunday first.
  * Days missing from `days` have no Study Time. Future days only appear when a
@@ -17,8 +26,7 @@ export function buildConsistencyWeeks(
   weeks: number,
 ): TConsistencyWeek[] {
   const byDate = new Map(days.map((day) => [day.date, day]));
-  const lastSaturday = addDays(today, 6 - weekdayOf(today));
-  const firstSunday = addDays(lastSaturday, 1 - weeks * 7);
+  const { firstDay: firstSunday } = consistencyWindow(today, weeks);
 
   const result: TConsistencyWeek[] = [];
 

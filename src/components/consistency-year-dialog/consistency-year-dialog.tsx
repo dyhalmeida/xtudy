@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronRightIcon } from "lucide-react";
+import { consistencyWindow } from "@/components/consistency-panel/build-consistency-weeks";
 import { ConsistencyPanel } from "@/components/consistency-panel/consistency-panel";
 import type { IConsistencyDay } from "@/components/consistency-panel/consistency-panel.types";
 import { describeDayValue } from "@/components/consistency-panel/describe-consistency-day";
@@ -13,7 +14,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { addDays, formatLongDay } from "@/lib/calendar-day";
+import { formatLongDay } from "@/lib/calendar-day";
 import { formatStudyTime } from "@/lib/format-study-time";
 
 export interface IConsistencyYearDialogProps {
@@ -28,9 +29,14 @@ export function ConsistencyYearDialog({
   days,
   today,
 }: IConsistencyYearDialogProps) {
-  const firstDay = addDays(today, -YEAR_WEEKS * 7);
+  const { firstDay, lastDay } = consistencyWindow(today, YEAR_WEEKS);
   const marked = days
-    .filter((day) => day.date > firstDay && (day.isStudyDay || day.isRestDay))
+    .filter(
+      (day) =>
+        day.date >= firstDay &&
+        day.date <= lastDay &&
+        (day.isStudyDay || day.isRestDay),
+    )
     .toSorted((a, b) => b.date.localeCompare(a.date));
   const studyDays = marked.filter((day) => day.isStudyDay && day.date <= today);
   const studyMinutes = studyDays.reduce(

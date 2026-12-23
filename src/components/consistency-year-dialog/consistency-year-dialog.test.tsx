@@ -44,4 +44,34 @@ describe("ConsistencyYearDialog", () => {
     expect(rows[1]).toHaveTextContent("dia de descanso");
     expect(rows[2]).toHaveTextContent("1h35 de estudo");
   });
+
+  it("counts only the days the grid shows", async () => {
+    render(
+      <ConsistencyYearDialog
+        today="2026-12-23"
+        days={[
+          {
+            date: "2025-12-19",
+            studyMinutes: 40,
+            isStudyDay: true,
+            isRestDay: false,
+          },
+          {
+            date: "2025-12-21",
+            studyMinutes: 15,
+            isStudyDay: true,
+            isRestDay: false,
+          },
+        ]}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Ver ano inteiro" }));
+
+    const dialog = await screen.findByRole("dialog", {
+      name: "Constância no ano",
+    });
+    expect(within(dialog).getByText("1 dia de estudo")).toBeInTheDocument();
+    expect(within(dialog).getByText("15 min")).toBeInTheDocument();
+  });
 });
