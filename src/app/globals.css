@@ -153,6 +153,15 @@
   --rest-day: #9a9aa8;
 }
 
+/* The Rest Day mark: a neutral hatch, told apart from the levels by texture. */
+@utility bg-rest-day-hatch {
+  background-image: repeating-linear-gradient(
+    135deg,
+    var(--rest-day) 0 1.5px,
+    transparent 1.5px 4px
+  );
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

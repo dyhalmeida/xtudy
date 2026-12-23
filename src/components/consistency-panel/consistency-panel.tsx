@@ -34,8 +34,7 @@ const LEVEL_CLASS = [
   "bg-consistency-4",
 ] as const;
 
-const REST_DAY_CLASS =
-  "bg-[repeating-linear-gradient(135deg,var(--color-rest-day)_0_1.5px,transparent_1.5px_4px)] ring-1 ring-rest-day ring-inset";
+const REST_DAY_CLASS = "bg-rest-day-hatch ring-1 ring-rest-day ring-inset";
 
 /** Only every other weekday is printed, to keep the column narrow. */
 const WEEKDAY_LABELS = [
@@ -103,7 +102,12 @@ export function ConsistencyPanel({
   return (
     <div className={cn("flex flex-col gap-3", className)}>
       <div ref={scroller} className="overflow-x-auto pb-1">
-        <div className="grid w-full grid-cols-[auto_1fr] gap-x-2 gap-y-1">
+        <div
+          className="grid w-full grid-cols-[auto_1fr] gap-x-2 gap-y-1"
+          // At least one 0.625rem cell and a 3px gap per week, plus the weekday
+          // column, so the sticky weekday labels have room to stick.
+          style={{ minWidth: `calc(${weeks} * (0.625rem + 3px) + 2.5rem)` }}
+        >
           <span aria-hidden="true" />
           <div
             aria-hidden="true"
@@ -121,7 +125,7 @@ export function ConsistencyPanel({
 
           <div
             aria-hidden="true"
-            className="grid grid-rows-7 gap-[3px] text-[0.6875rem] text-muted-foreground"
+            className="sticky left-0 z-10 grid grid-rows-7 gap-[3px] bg-card pr-1 text-[0.6875rem] text-muted-foreground"
           >
             {WEEKDAY_LABELS.map((weekday) => (
               <span
