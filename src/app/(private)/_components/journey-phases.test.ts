@@ -20,6 +20,7 @@ const JOURNEY: ActiveJourney = {
         videoDurationSeconds: 150,
         completedLessonCount: index === 0 ? 2 : 1,
         completedVideoDurationSeconds: index === 0 ? 150 : 0,
+        archived: false,
         lessons:
           index !== 1
             ? null
@@ -33,6 +34,7 @@ const JOURNEY: ActiveJourney = {
                   durationSeconds: 150,
                   xp: 3,
                   completedOn: null,
+                  archived: false,
                 },
                 {
                   id: `t${index}`,
@@ -43,6 +45,7 @@ const JOURNEY: ActiveJourney = {
                   durationSeconds: null,
                   xp: 10,
                   completedOn: "2026-12-22",
+                  archived: true,
                 },
               ],
       },
@@ -59,7 +62,7 @@ describe("toJourneyPhases", () => {
     ]);
   });
 
-  it("carries each Lesson's XP and completion day, with minutes rounded", () => {
+  it("carries each Lesson's XP, completion day and archived mark, with minutes rounded", () => {
     const [, current] = toJourneyPhases(JOURNEY);
 
     expect(current?.modules[0]?.lessons).toEqual([
@@ -68,12 +71,14 @@ describe("toJourneyPhases", () => {
         xp: 3,
         completedOn: null,
         group: "Grupo 1",
+        archived: false,
       }),
       expect.objectContaining({
         durationMinutes: null,
         xp: 10,
         completedOn: "2026-12-22",
         group: null,
+        archived: true,
       }),
     ]);
     expect(current?.modules[0]?.courseTitle).toBe("Curso");

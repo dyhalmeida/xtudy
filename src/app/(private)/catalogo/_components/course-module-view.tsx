@@ -5,6 +5,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 
+import { ArchivedLessonBadge } from "@/components/archived-lesson-badge/archived-lesson-badge";
 import { formatDurationSeconds } from "@/lib/format-duration-seconds";
 import { isHttpsUrl } from "@/lib/is-https-url";
 import { LESSON_TYPE_LABEL } from "@/lib/lesson-type-label";
@@ -88,7 +89,10 @@ function LessonItem({ lesson }: { lesson: CourseLesson }) {
   return (
     <li className="flex items-center gap-3 rounded-lg px-2 py-1.5">
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <p className="font-medium text-sm">{lesson.title}</p>
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium text-sm">
+          <span>{lesson.title}</span>
+          {lesson.archived ? <ArchivedLessonBadge /> : null}
+        </p>
         <p className="text-muted-foreground text-xs">
           {LESSON_TYPE_LABEL[lesson.type]}
           {lesson.type === "video"
@@ -98,7 +102,7 @@ function LessonItem({ lesson }: { lesson: CourseLesson }) {
             : null}
         </p>
       </div>
-      {isHttpsUrl(lesson.url) ? (
+      {!lesson.archived && isHttpsUrl(lesson.url) ? (
         <a
           href={lesson.url}
           target="_blank"

@@ -84,4 +84,22 @@ describe("LessonRow", () => {
     expect(screen.queryByRole("button")).toBeNull();
     expect(screen.getByText("Concluída em 22 de dez.")).toBeInTheDocument();
   });
+
+  it("marks an Archived Lesson, keeps its completion and offers no link to a Lesson that is gone", () => {
+    render(
+      <LessonRow
+        lesson={{
+          ...LESSON,
+          xp: 12,
+          completedOn: "2026-12-20",
+          archived: true,
+        }}
+      />,
+    );
+
+    expect(screen.getByText("Aula arquivada")).toBeInTheDocument();
+    expect(screen.getByText(/Concluída em/)).toBeInTheDocument();
+    expect(screen.queryByRole("link")).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
+  });
 });
