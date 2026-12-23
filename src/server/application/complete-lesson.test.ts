@@ -89,14 +89,17 @@ describe("completeLesson", () => {
       {
         status: "completed",
         completion: { studyDay: today, xp: 20, studyTimeSeconds: 1_200 },
+        levelReached: null,
       },
       {
         status: "completed",
         completion: { studyDay: today, xp: 3, studyTimeSeconds: 150 },
+        levelReached: null,
       },
       {
         status: "completed",
         completion: { studyDay: today, xp: 2, studyTimeSeconds: 149 },
+        levelReached: null,
       },
     ]);
     expect(await totalXpOf(learner)).toBe(25);
@@ -116,6 +119,7 @@ describe("completeLesson", () => {
     expect(result).toEqual({
       status: "completed",
       completion: { studyDay: today, xp: 1, studyTimeSeconds: 20 },
+      levelReached: null,
     });
   });
 
@@ -142,6 +146,7 @@ describe("completeLesson", () => {
       expect(result).toEqual({
         status: "completed",
         completion: { studyDay: today, xp: 10, studyTimeSeconds: 0 },
+        levelReached: null,
       });
     }
     expect(await totalXpOf(learner)).toBe(40);

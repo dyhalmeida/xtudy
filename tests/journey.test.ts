@@ -171,7 +171,7 @@ describe("Home screen", () => {
     expect(html).toContain('aria-label="Concluir Constelações principais"');
     expect(html).toContain("22 XP");
     expect(html).toContain("0 de 7 aulas");
-    expect(html).toMatch(/XP total[\s\S]*?0 XP/);
+    expect(html).toMatch(/Estagiário[\s\S]*?0 XP/);
     expect(html).toContain("Jornada ativa · Fase 1 de 2");
   });
 
@@ -182,7 +182,7 @@ describe("Home screen", () => {
     expect(html).toContain("5 de 7 aulas");
     expect(html).toContain("Concluída");
     // 4 + 22 + 10 + 10 + 10 XP, as Total XP and as the XP Balance.
-    expect(html).toMatch(/XP total[\s\S]*?56 XP/);
+    expect(html).toMatch(/Estagiário[\s\S]*?56 XP/);
     expect(html).toMatch(/Saldo[\s\S]*?56 XP/);
     expect(html).toContain('aria-label="Concluir Checklist da noite"');
     expect(html).not.toContain("Constelações principais");

@@ -1,4 +1,5 @@
 import type { ICareerLevel } from "@/components/career-level-card/career-level.types";
+import { careerLevelProgress } from "@/components/career-level-card/career-level-progress";
 
 /** The Career Levels of the spec and the Total XP that reaches each one. */
 export const CAREER_LEVELS: ICareerLevel[] = [
@@ -15,3 +16,21 @@ export const CAREER_LEVELS: ICareerLevel[] = [
   { name: "Staff", track: "Liderança técnica", minXp: 25800 },
   { name: "Principal", track: "Liderança técnica", minXp: 27600 },
 ];
+
+/** The Career Level a Total XP reaches: a level starts exactly at its `minXp`. */
+export function careerLevelAt(totalXp: number): ICareerLevel {
+  return careerLevelProgress(CAREER_LEVELS, totalXp).current;
+}
+
+/**
+ * The Career Level a gain of XP reaches for the first time, or `null` when
+ * the Learner stays at the same level.
+ */
+export function careerLevelReached(
+  xpBefore: number,
+  xpAfter: number,
+): ICareerLevel | null {
+  const before = careerLevelAt(xpBefore);
+  const after = careerLevelAt(xpAfter);
+  return after.minXp > before.minXp ? after : null;
+}
