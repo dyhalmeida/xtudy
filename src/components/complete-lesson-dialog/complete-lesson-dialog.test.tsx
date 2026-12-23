@@ -97,4 +97,21 @@ describe("CompleteLessonDialog", () => {
       "Não foi possível concluir a aula",
     );
   });
+
+  it("forgets an earlier error once the dialog is closed and opened again", async () => {
+    const completion = completionWith(async () => ({ status: "failed" }));
+    render(<CompleteLessonDialog lesson={LESSON} completion={completion} />);
+
+    const first = await openDialog();
+    fireEvent.click(
+      within(first).getByRole("button", { name: "Hoje, 23 de dez." }),
+    );
+    await within(first).findByRole("alert");
+    fireEvent.click(within(first).getByRole("button", { name: "Cancelar" }));
+    await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+    const second = await openDialog();
+
+    expect(within(second).queryByRole("alert")).toBeNull();
+  });
 });

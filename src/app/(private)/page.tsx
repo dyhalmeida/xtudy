@@ -15,6 +15,7 @@ import { requireSignedIn } from "@/server/auth/session";
 
 import { toJourneyPhases } from "./_components/journey-phases";
 import { completeLessonFromJourney } from "./actions";
+import { readLearnerXp } from "./learner-xp";
 
 export const metadata: Metadata = { title: "Jornada · Xtudy" };
 
@@ -32,7 +33,7 @@ async function LearnerHome() {
   const [profile, journey, xp] = await Promise.all([
     application.readProfile(learner, now),
     application.readActiveJourney(learner, now),
-    application.readXp(learner, now),
+    readLearnerXp(),
   ]);
 
   return (

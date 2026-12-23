@@ -1,4 +1,4 @@
-import { cache, Suspense } from "react";
+import { Suspense } from "react";
 
 import {
   AppNav,
@@ -6,26 +6,22 @@ import {
   type IAppNavItem,
 } from "@/components/app-nav/app-nav";
 import { XpAmount } from "@/components/xp-amount/xp-amount";
-import { requireSignedIn } from "@/server/auth/session";
+
+import { readLearnerXp } from "./learner-xp";
 
 const NAV_ITEMS: IAppNavItem[] = [
   { href: "/", label: "Jornada", icon: "journey" },
   { href: "/catalogo", label: "Catálogo", icon: "catalog", matchNested: true },
 ];
 
-/** The signed-in Learner's XP Balance, read once per request. */
-const readXpBalance = cache(async (): Promise<number> => {
-  const { learner, application } = await requireSignedIn();
-  const xp = await application.readXp(learner, new Date());
-  return xp.xpBalance;
-});
-
 async function SignedInNav() {
-  return <AppNav items={NAV_ITEMS} xpBalance={await readXpBalance()} />;
+  const { xpBalance } = await readLearnerXp();
+  return <AppNav items={NAV_ITEMS} xpBalance={xpBalance} />;
 }
 
 async function XpBalance() {
-  return <XpAmount value={await readXpBalance()} />;
+  const { xpBalance } = await readLearnerXp();
+  return <XpAmount value={xpBalance} />;
 }
 
 /** The app shell around every private page. */

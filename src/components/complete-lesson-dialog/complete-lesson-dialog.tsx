@@ -1,6 +1,7 @@
 "use client";
 
 import { CircleIcon } from "lucide-react";
+import { unstable_rethrow } from "next/navigation";
 import { useActionState } from "react";
 
 import type {
@@ -46,21 +47,6 @@ export function CompleteLessonDialog({
   lesson,
   completion,
 }: ICompleteLessonDialogProps) {
-  const [state, formAction, isPending] = useActionState(
-    async (
-      previous: TLessonCompletionState,
-      formData: FormData,
-    ): Promise<TLessonCompletionState> => {
-      try {
-        return await completion.action(previous, formData);
-      } catch {
-        return { status: "failed" };
-      }
-    },
-    INITIAL_STATE,
-  );
-  const problem = PROBLEM[state.status];
-
   return (
     <Dialog>
       <DialogTrigger
@@ -70,46 +56,73 @@ export function CompleteLessonDialog({
         <CircleIcon aria-hidden="true" className="size-6" />
       </DialogTrigger>
       <DialogContent className="dark">
-        <form action={formAction} className="flex flex-col gap-4">
-          <input type="hidden" name="lessonId" value={lesson.id} />
-          <DialogHeader>
-            <DialogTitle>Concluir aula</DialogTitle>
-            <DialogDescription>
-              {lesson.title} vale <XpAmount value={lesson.xp} />. Quando você
-              terminou esta aula?
-            </DialogDescription>
-          </DialogHeader>
-
-          {problem ? (
-            <p role="alert" className="text-destructive text-sm">
-              {problem}
-            </p>
-          ) : null}
-
-          <DialogFooter>
-            <DialogClose render={<Button variant="outline" />}>
-              Cancelar
-            </DialogClose>
-            <Button
-              type="submit"
-              name="studyDay"
-              value={completion.yesterday}
-              variant="secondary"
-              disabled={isPending}
-            >
-              Ontem, {formatShortDay(completion.yesterday)}
-            </Button>
-            <Button
-              type="submit"
-              name="studyDay"
-              value={completion.today}
-              disabled={isPending}
-            >
-              Hoje, {formatShortDay(completion.today)}
-            </Button>
-          </DialogFooter>
-        </form>
+        {/* Mounted only while open, so a closed dialog forgets old errors. */}
+        <CompleteLessonForm lesson={lesson} completion={completion} />
       </DialogContent>
     </Dialog>
+  );
+}
+
+function CompleteLessonForm({
+  lesson,
+  completion,
+}: ICompleteLessonDialogProps) {
+  const [state, formAction, isPending] = useActionState(
+    async (
+      previous: TLessonCompletionState,
+      formData: FormData,
+    ): Promise<TLessonCompletionState> => {
+      try {
+        return await completion.action(previous, formData);
+      } catch (error) {
+        // A signed-out Learner is redirected to sign in: let Next.js do it.
+        unstable_rethrow(error);
+        return { status: "failed" };
+      }
+    },
+    INITIAL_STATE,
+  );
+  const problem = PROBLEM[state.status];
+
+  return (
+    <form action={formAction} className="flex flex-col gap-4">
+      <input type="hidden" name="lessonId" value={lesson.id} />
+      <DialogHeader>
+        <DialogTitle>Concluir aula</DialogTitle>
+        <DialogDescription>
+          {lesson.title} vale <XpAmount value={lesson.xp} />. Quando você
+          terminou esta aula?
+        </DialogDescription>
+      </DialogHeader>
+
+      {problem ? (
+        <p role="alert" className="text-destructive text-sm">
+          {problem}
+        </p>
+      ) : null}
+
+      <DialogFooter>
+        <DialogClose render={<Button variant="outline" />}>
+          Cancelar
+        </DialogClose>
+        <Button
+          type="submit"
+          name="studyDay"
+          value={completion.yesterday}
+          variant="secondary"
+          disabled={isPending}
+        >
+          Ontem, {formatShortDay(completion.yesterday)}
+        </Button>
+        <Button
+          type="submit"
+          name="studyDay"
+          value={completion.today}
+          disabled={isPending}
+        >
+          Hoje, {formatShortDay(completion.today)}
+        </Button>
+      </DialogFooter>
+    </form>
   );
 }
