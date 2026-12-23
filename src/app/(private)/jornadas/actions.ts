@@ -6,6 +6,7 @@ import { isCatalogId } from "@/server/application/catalog-ids";
 import { requireSignedIn } from "@/server/auth/session";
 
 import { NOTICE_JOURNEY_PARAM, NOTICE_PARAM } from "./_components/notices";
+import { parsePosition } from "./_components/position";
 
 // Every action here runs from a plain form, so it works before the page's
 // JavaScript loads. Each one checks the session itself, runs one application
@@ -16,14 +17,6 @@ const JOURNEYS_PATH = "/jornadas";
 function text(formData: FormData, name: string): string {
   const value = formData.get(name);
   return typeof value === "string" ? value : "";
-}
-
-/** A position typed by the form: "end", or a whole number from 0. */
-function index(formData: FormData, name: string): number {
-  const value = text(formData, name);
-  if (value === "end") return Number.MAX_SAFE_INTEGER;
-  const parsed = Number(value);
-  return Number.isInteger(parsed) ? parsed : Number.NaN;
 }
 
 function to(
@@ -71,7 +64,9 @@ export async function createJourneyFromCourse(
   const result = await application.createDefaultJourney(learner, new Date(), {
     courseId,
   });
-  if (result.status === "course_not_found") to("/catalogo", "nao-encontrada");
+  if (result.status === "course_not_found") {
+    to(JOURNEYS_PATH, "curso-nao-encontrado");
+  }
   backToJourney(
     result.journeyId,
     result.active ? "jornada-criada" : "jornada-criada-inativa",
@@ -116,7 +111,11 @@ export async function deleteJourney(formData: FormData): Promise<void> {
       [NOTICE_JOURNEY_PARAM]: result.activated.id,
     });
   }
-  to(JOURNEYS_PATH, "jornada-excluida");
+  const remaining = await application.listJourneys(learner, new Date());
+  to(
+    JOURNEYS_PATH,
+    remaining.length === 0 ? "jornada-excluida-sem-outras" : "jornada-excluida",
+  );
 }
 
 export async function createPhase(formData: FormData): Promise<void> {
@@ -154,7 +153,7 @@ export async function movePhase(formData: FormData): Promise<void> {
   const result = await application.movePhase(learner, new Date(), {
     journeyId,
     phaseId: text(formData, "phaseId"),
-    toIndex: index(formData, "toIndex"),
+    toIndex: parsePosition(text(formData, "toIndex")),
   });
   if (result.status === "not_found") to(JOURNEYS_PATH, "nao-encontrada");
   redirect(journeyPath(journeyId));
@@ -206,7 +205,7 @@ export async function moveModule(formData: FormData): Promise<void> {
     journeyId,
     moduleId: text(formData, "moduleId"),
     toPhaseId: text(formData, "toPhaseId"),
-    toIndex: index(formData, "toIndex"),
+    toIndex: parsePosition(text(formData, "toIndex")),
   });
   if (result.status === "not_found") to(JOURNEYS_PATH, "nao-encontrada");
   redirect(journeyPath(journeyId));

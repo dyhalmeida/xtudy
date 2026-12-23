@@ -81,6 +81,11 @@ export function describeNotice(
         tone: "error",
         text: "Não encontramos esse módulo no seu catálogo.",
       };
+    case "curso-nao-encontrado":
+      return {
+        tone: "error",
+        text: "Não encontramos esse curso no seu catálogo. Ele pode ter sido excluído.",
+      };
     case "titulo-invalido":
       return {
         tone: "error",
