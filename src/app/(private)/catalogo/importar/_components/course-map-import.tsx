@@ -45,6 +45,8 @@ export function CourseMapImport() {
 
   function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.currentTarget.files?.[0];
+    // Cleared so that choosing the same file again, once fixed, reads it anew.
+    event.currentTarget.value = "";
     setFileName(file?.name ?? null);
     if (!file) {
       setState({ status: "idle" });
