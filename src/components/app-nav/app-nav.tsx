@@ -24,7 +24,8 @@ export interface IAppNavItem {
 
 export interface IAppNavProps {
   items: IAppNavItem[];
-  xpBalance: number;
+  /** Null while it is being read. */
+  xpBalance: number | null;
   className?: string;
 }
 
@@ -102,7 +103,11 @@ export function AppNavView({
 
       <div className="mt-auto hidden flex-col gap-0.5 rounded-lg bg-muted px-3 py-2.5 lg:flex">
         <span className="text-muted-foreground text-xs">Saldo</span>
-        <XpAmount value={xpBalance} />
+        {xpBalance === null ? (
+          <span className="text-muted-foreground">… XP</span>
+        ) : (
+          <XpAmount value={xpBalance} />
+        )}
       </div>
     </nav>
   );

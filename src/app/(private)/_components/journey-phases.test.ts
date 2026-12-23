@@ -5,10 +5,11 @@ import { toJourneyPhases } from "./journey-phases";
 const JOURNEY: ActiveJourney = {
   id: "j",
   title: "Curso",
-  phases: ["Fundamentos", "Prática"].map((title, index) => ({
+  phases: ["Fundamentos", "Prática", "Revisão"].map((title, index) => ({
     id: `p${index}`,
     title,
-    current: index === 0,
+    current: index === 1,
+    completed: index === 0,
     modules: [
       {
         id: `m${index}`,
@@ -17,8 +18,10 @@ const JOURNEY: ActiveJourney = {
         courseTitle: "Curso",
         lessonCount: 2,
         videoDurationSeconds: 150,
+        completedLessonCount: index === 0 ? 2 : 1,
+        completedVideoDurationSeconds: index === 0 ? 150 : 0,
         lessons:
-          index === 1
+          index !== 1
             ? null
             : [
                 {
@@ -28,6 +31,8 @@ const JOURNEY: ActiveJourney = {
                   url: "https://cursos.exemplo.test/a",
                   group: "Grupo 1",
                   durationSeconds: 150,
+                  xp: 3,
+                  completedOn: null,
                 },
                 {
                   id: `t${index}`,
@@ -36,6 +41,8 @@ const JOURNEY: ActiveJourney = {
                   url: "https://cursos.exemplo.test/b",
                   group: null,
                   durationSeconds: null,
+                  xp: 10,
+                  completedOn: "2026-12-22",
                 },
               ],
       },
@@ -44,37 +51,45 @@ const JOURNEY: ActiveJourney = {
 };
 
 describe("toJourneyPhases", () => {
-  it("starts at the first Phase and shows the others as upcoming", () => {
+  it("marks completed Phases done, the current one current, and the rest upcoming", () => {
     expect(toJourneyPhases(JOURNEY).map((phase) => phase.status)).toEqual([
+      "done",
       "current",
       "upcoming",
     ]);
   });
 
-  it("leaves Lessons pending and without XP, with minutes rounded", () => {
-    const [first] = toJourneyPhases(JOURNEY);
+  it("carries each Lesson's XP and completion day, with minutes rounded", () => {
+    const [, current] = toJourneyPhases(JOURNEY);
 
-    expect(first?.modules[0]?.lessons).toEqual([
+    expect(current?.modules[0]?.lessons).toEqual([
       expect.objectContaining({
         durationMinutes: 3,
-        xp: null,
+        xp: 3,
         completedOn: null,
         group: "Grupo 1",
       }),
-      expect.objectContaining({ durationMinutes: null, group: null }),
+      expect.objectContaining({
+        durationMinutes: null,
+        xp: 10,
+        completedOn: "2026-12-22",
+        group: null,
+      }),
     ]);
-    expect(first?.modules[0]?.courseTitle).toBe("Curso");
+    expect(current?.modules[0]?.courseTitle).toBe("Curso");
   });
 
-  it("collapses the Modules whose Lessons were not loaded, with a link to them", () => {
-    const [, second] = toJourneyPhases(JOURNEY);
+  it("collapses the Modules whose Lessons were not loaded, with their progress and a link", () => {
+    const [done] = toJourneyPhases(JOURNEY);
 
-    expect(second?.modules[0]).toMatchObject({
+    expect(done?.modules[0]).toMatchObject({
       lessons: [],
       collapsed: {
         lessonCount: 2,
+        completedLessons: 2,
         totalMinutes: 3,
-        href: "/catalogo/cursos/c/modulos/m1",
+        completedMinutes: 3,
+        href: "/catalogo/cursos/c/modulos/m0",
       },
     });
   });
