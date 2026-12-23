@@ -316,7 +316,8 @@ function catalogModule(module: IJourneyModule) {
 }
 
 const gitCatalogModule = catalogModule(gitBasics);
-gitCatalogModule.lessons.push({
+// Removed from the original platform after being completed.
+gitCatalogModule.lessons.splice(3, 0, {
   id: "aula-arquivada",
   title: "Instalando um cliente gráfico",
   type: "video",

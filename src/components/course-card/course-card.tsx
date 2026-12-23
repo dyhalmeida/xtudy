@@ -107,7 +107,7 @@ export function CourseCard({ course, className }: ICourseCardProps) {
           <RefreshCwIcon aria-hidden="true" />
           Reimportar
         </Button>
-        {completed > 0 ? (
+        {course.isArchived ? null : completed > 0 ? (
           <Button
             variant="ghost"
             size="lg"

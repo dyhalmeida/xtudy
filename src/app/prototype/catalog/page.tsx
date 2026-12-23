@@ -26,10 +26,10 @@ export default function CatalogPrototypePage() {
         </Button>
       </header>
 
-      <ul className="grid gap-4 md:grid-cols-2">
+      <ul className="grid items-start gap-4 md:grid-cols-2">
         {CATALOG_COURSES.map((course) => (
-          <li key={course.id} className="flex">
-            <CourseCard course={course} className="flex-1" />
+          <li key={course.id}>
+            <CourseCard course={course} />
           </li>
         ))}
       </ul>
@@ -38,10 +38,10 @@ export default function CatalogPrototypePage() {
         <h2 id="archived-title" className="font-semibold text-xl">
           Arquivados
         </h2>
-        <ul className="grid gap-4 md:grid-cols-2">
+        <ul className="grid items-start gap-4 md:grid-cols-2">
           {ARCHIVED_COURSES.map((course) => (
-            <li key={course.id} className="flex">
-              <CourseCard course={course} className="flex-1" />
+            <li key={course.id}>
+              <CourseCard course={course} />
             </li>
           ))}
         </ul>
