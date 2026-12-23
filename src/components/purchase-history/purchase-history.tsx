@@ -91,7 +91,11 @@ export function PurchaseHistory({
           );
 
           return (
-            <li key={purchase.id} className="flex items-center gap-3 px-4 py-3">
+            // The history only grows: off-screen rows skip layout and paint.
+            <li
+              key={purchase.id}
+              className="flex items-center gap-3 px-4 py-3 [contain-intrinsic-size:auto_4.25rem] [content-visibility:auto]"
+            >
               <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <p
                   className={cn(
