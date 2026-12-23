@@ -46,3 +46,39 @@ describe("Production server without configuration", () => {
     expect(response.status).toBe(404);
   });
 });
+
+// A variable dropped by mistake in production must close sign-in, not open it.
+describe("Production server with an incomplete configuration", () => {
+  let server: TestServer | undefined;
+
+  beforeAll(async () => {
+    server = await startServer({
+      env: (baseUrl) => ({
+        DATABASE_URL: "postgres://nobody:nothing@127.0.0.1:1/none",
+        BETTER_AUTH_URL: baseUrl,
+        GITHUB_CLIENT_ID: "client-id",
+        GITHUB_CLIENT_SECRET: "client-secret",
+        ALLOWED_GITHUB_IDS: "1001",
+      }),
+    });
+  });
+
+  afterAll(async () => {
+    await server?.stop();
+  });
+
+  it("disables sign-in and keeps private pages closed", async () => {
+    const visitor = new Browser(server?.baseUrl ?? "");
+
+    const signIn = await visitor.fetch("/entrar");
+    visitor.setCookie("better-auth.session_token", "forged.value");
+    const home = await visitor.fetch("/");
+    const homeHtml = await home.text();
+
+    expect(await signIn.text()).toContain(
+      "O login não está disponível neste ambiente.",
+    );
+    expect(homeHtml).not.toContain("Olá");
+    expect(homeHtml).toContain("/entrar");
+  });
+});

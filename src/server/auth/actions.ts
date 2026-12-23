@@ -2,7 +2,7 @@
 
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { SIGN_IN_PATH } from "@/server/auth/session";
+import { SIGN_IN_PATH } from "@/server/auth/paths";
 import { getServices } from "@/server/services";
 
 export async function signInWithGitHub(): Promise<void> {

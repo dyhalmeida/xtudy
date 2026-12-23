@@ -38,18 +38,20 @@ Node.js 22, pnpm 10 and Podman (or Docker) with Compose.
 
 ## Environment variables
 
-| Variable                | Description                                                                                        |
-| ----------------------- | -------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`          | PostgreSQL connection string. Set for local development in `.env.development`.                     |
-| `BETTER_AUTH_SECRET`    | At least 32 random characters, used to sign sessions. Generate one with `openssl rand -base64 32`. |
-| `BETTER_AUTH_URL`       | The address the app is served from, without a trailing slash, such as `http://localhost:3000`.     |
-| `GITHUB_CLIENT_ID`      | Client ID of the GitHub OAuth app.                                                                 |
-| `GITHUB_CLIENT_SECRET`  | Client secret of the GitHub OAuth app.                                                             |
-| `ALLOWED_GITHUB_LOGINS` | GitHub logins allowed to sign in, separated by commas. Case does not matter.                       |
+| Variable               | Description                                                                                        |
+| ---------------------- | -------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`         | PostgreSQL connection string. Set for local development in `.env.development`.                     |
+| `BETTER_AUTH_SECRET`   | At least 32 random characters, used to sign sessions. Generate one with `openssl rand -base64 32`. |
+| `BETTER_AUTH_URL`      | The address the app is served from, without a trailing slash, such as `http://localhost:3000`.     |
+| `GITHUB_CLIENT_ID`     | Client ID of the GitHub OAuth app.                                                                 |
+| `GITHUB_CLIENT_SECRET` | Client secret of the GitHub OAuth app.                                                             |
+| `ALLOWED_GITHUB_IDS`   | Numeric user IDs of the GitHub accounts allowed to sign in, separated by commas. See below.        |
 
 Sign-in needs all of them. If any is missing or invalid, the app still builds and renders, the sign-in page says that sign-in is unavailable, and every private page sends visitors to it. Preview deployments run this way on purpose, with none of these variables set. In production, a missing variable therefore closes the app instead of opening it, and the server logs which variable is wrong.
 
-An account that signs in with GitHub but is not on `ALLOWED_GITHUB_LOGINS` sees a restricted-access notice and gets no session. Removing a login from the list also stops that Learner's open sessions from working.
+An account that signs in with GitHub but is not on `ALLOWED_GITHUB_IDS` sees a restricted-access notice and gets no session. Removing an ID from the list also deletes that Learner's sessions on their next request.
+
+The list holds numeric user IDs rather than logins because GitHub frees a login when its owner renames the account, and anyone can then claim it. To find an account's ID, run `gh api users/<login> --jq .id` or open `https://api.github.com/users/<login>` and read the `id` field.
 
 ## Creating the GitHub OAuth app
 

@@ -28,6 +28,7 @@ export const learner = pgTable("learner", {
   email: text().notNull().unique(),
   emailVerified: boolean().notNull().default(false),
   image: text(),
+  githubId: text().notNull().unique("learner_github_id_unique"),
   githubLogin: text().notNull(),
   ...timestamps,
 });

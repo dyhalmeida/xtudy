@@ -1,5 +1,6 @@
 import { getSessionCookie } from "better-auth/cookies";
 import { type NextRequest, NextResponse } from "next/server";
+import { SIGN_IN_PATH } from "@/server/auth/paths";
 
 /**
  * Optimistic check only: visitors without a session cookie go straight to the
@@ -9,12 +10,12 @@ import { type NextRequest, NextResponse } from "next/server";
 export function proxy(request: NextRequest): NextResponse {
   if (getSessionCookie(request)) return NextResponse.next();
 
-  return NextResponse.redirect(new URL("/entrar", request.url));
+  return NextResponse.redirect(new URL(SIGN_IN_PATH, request.url));
 }
 
 export const config = {
   // Everything is private except the sign-in page, the auth API and assets.
   matcher: [
-    "/((?!entrar|api/auth|_next/static|_next/image|favicon\\.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+    "/((?!(?:entrar|api/auth)(?:/|$)|_next/static|_next/image|favicon\\.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
   ],
 };

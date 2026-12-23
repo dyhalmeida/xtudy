@@ -36,7 +36,7 @@ const CONFIG_VARIABLES = [
   "BETTER_AUTH_URL",
   "GITHUB_CLIENT_ID",
   "GITHUB_CLIENT_SECRET",
-  "ALLOWED_GITHUB_LOGINS",
+  "ALLOWED_GITHUB_IDS",
 ];
 
 function serverEnv(extra: ServerEnv): NodeJS.ProcessEnv {

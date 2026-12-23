@@ -13,7 +13,7 @@ export type ServerConfig = {
     secret: string;
     baseUrl: string;
     github: { clientId: string; clientSecret: string };
-    /** GitHub logins allowed to sign in, in lower case. */
+    /** Numeric IDs of the GitHub accounts allowed to sign in. */
     accessList: ReadonlySet<string>;
   };
 };
@@ -30,14 +30,9 @@ function value(env: Env, name: string): string | undefined {
   return raw ? raw : undefined;
 }
 
-/** Splits `ALLOWED_GITHUB_LOGINS` on commas or whitespace. */
-export function parseAccessList(raw: string | undefined): Set<string> {
-  return new Set(
-    (raw ?? "")
-      .split(/[\s,]+/)
-      .map((login) => login.trim().replace(/^@/, "").toLowerCase())
-      .filter(Boolean),
-  );
+/** Splits `ALLOWED_GITHUB_IDS` on commas or whitespace. */
+function parseAccessList(raw: string | undefined): string[] {
+  return (raw ?? "").split(/[\s,]+/).filter(Boolean);
 }
 
 export function readServerConfig(env: Env = process.env): ConfigResult {
@@ -53,7 +48,7 @@ export function readServerConfig(env: Env = process.env): ConfigResult {
   const baseUrl = required("BETTER_AUTH_URL");
   const clientId = required("GITHUB_CLIENT_ID");
   const clientSecret = required("GITHUB_CLIENT_SECRET");
-  const accessList = parseAccessList(env.ALLOWED_GITHUB_LOGINS);
+  const accessList = parseAccessList(env.ALLOWED_GITHUB_IDS);
 
   if (secret && secret.length < MIN_SECRET_LENGTH) {
     problems.push(
@@ -63,8 +58,12 @@ export function readServerConfig(env: Env = process.env): ConfigResult {
   if (baseUrl && !URL.canParse(baseUrl)) {
     problems.push("BETTER_AUTH_URL is not a valid URL");
   }
-  if (accessList.size === 0) {
-    problems.push("ALLOWED_GITHUB_LOGINS lists no GitHub login");
+  // IDs, not logins: GitHub frees a login when its owner renames the
+  // account, and someone else can then claim it.
+  if (accessList.length === 0) {
+    problems.push("ALLOWED_GITHUB_IDS lists no GitHub user ID");
+  } else if (!accessList.every((id) => /^\d+$/.test(id))) {
+    problems.push("ALLOWED_GITHUB_IDS must list numeric GitHub user IDs");
   }
 
   if (problems.length > 0) return { ok: false, problems };
@@ -77,7 +76,7 @@ export function readServerConfig(env: Env = process.env): ConfigResult {
         secret,
         baseUrl,
         github: { clientId, clientSecret },
-        accessList,
+        accessList: new Set(accessList),
       },
     },
   };

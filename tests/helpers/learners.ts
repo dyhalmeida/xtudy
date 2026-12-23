@@ -8,6 +8,8 @@ type LearnerDetails = {
   githubLogin?: string;
 };
 
+let nextGitHubId = 1;
+
 /**
  * Registers a Learner the way a first GitHub sign-in would, so application
  * tests can run operations on their behalf. Every call creates a new Learner,
@@ -24,6 +26,7 @@ export async function registerLearner(
     id,
     name: details.name ?? githubLogin,
     email: `${githubLogin}@users.noreply.github.com`,
+    githubId: String(nextGitHubId++),
     githubLogin,
   });
 

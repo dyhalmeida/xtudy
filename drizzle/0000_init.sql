@@ -20,10 +20,12 @@ CREATE TABLE "learner" (
 	"email" text NOT NULL,
 	"email_verified" boolean DEFAULT false NOT NULL,
 	"image" text,
+	"github_id" text NOT NULL,
 	"github_login" text NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
-	CONSTRAINT "learner_email_unique" UNIQUE("email")
+	CONSTRAINT "learner_email_unique" UNIQUE("email"),
+	CONSTRAINT "learner_github_id_unique" UNIQUE("github_id")
 );
 --> statement-breakpoint
 CREATE TABLE "session" (

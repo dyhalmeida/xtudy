@@ -32,7 +32,8 @@ export function getServices(): Services | null {
     console.warn(
       `Sign-in is disabled until the configuration is fixed: ${result.problems.join("; ")}.`,
     );
-    store.xtudyServices = null;
+    // In development, a fixed .env.local takes effect on the next request.
+    if (process.env.NODE_ENV === "production") store.xtudyServices = null;
     return null;
   }
 

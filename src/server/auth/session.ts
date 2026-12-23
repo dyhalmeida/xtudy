@@ -3,9 +3,8 @@ import { redirect } from "next/navigation";
 import type { Application } from "@/server/application/application";
 import type { Learner } from "@/server/application/learner";
 import { isListed } from "@/server/auth/auth";
+import { SIGN_IN_PATH } from "@/server/auth/paths";
 import { getServices } from "@/server/services";
-
-export const SIGN_IN_PATH = "/entrar";
 
 export type SignedIn = {
   learner: Learner;
@@ -14,8 +13,9 @@ export type SignedIn = {
 
 /**
  * The signed-in Learner and the application layer, or `null` for a visitor.
- * A session only counts while its GitHub login is still on the access list,
- * so removing a login from the list closes that Learner's open sessions too.
+ * A session only counts while its GitHub account is still on the access list.
+ * Once it is not, the Learner's sessions are deleted, so adding the account
+ * back later does not revive them.
  */
 export async function getSignedIn(): Promise<SignedIn | null> {
   const requestHeaders = await headers();
@@ -26,7 +26,11 @@ export async function getSignedIn(): Promise<SignedIn | null> {
     headers: requestHeaders,
   });
   if (!session) return null;
-  if (!isListed(services.accessList, session.user.githubLogin)) return null;
+  if (!isListed(services.accessList, session.user.githubId)) {
+    const { internalAdapter } = await services.auth.$context;
+    await internalAdapter.deleteUserSessions(session.user.id);
+    return null;
+  }
 
   return {
     learner: { id: session.user.id },

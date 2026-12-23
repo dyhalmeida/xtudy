@@ -1,5 +1,5 @@
 {
-  "id": "aaa133dc-c774-43a3-a1fb-d9654cbb2dc6",
+  "id": "1ef7d0b4-11bf-4115-bede-cdaa559b7865",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -179,6 +179,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "github_id": {
+          "name": "github_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
         "github_login": {
           "name": "github_login",
           "type": "text",
@@ -208,6 +214,11 @@
           "name": "learner_email_unique",
           "nullsNotDistinct": false,
           "columns": ["email"]
+        },
+        "learner_github_id_unique": {
+          "name": "learner_github_id_unique",
+          "nullsNotDistinct": false,
+          "columns": ["github_id"]
         }
       },
       "policies": {},

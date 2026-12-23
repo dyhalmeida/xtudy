@@ -2,17 +2,20 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
 import { ACCESS_RESTRICTED } from "@/server/auth/access-restricted";
+import { SIGN_IN_PATH } from "@/server/auth/paths";
 import type { ServerConfig } from "@/server/config";
 import type { Database } from "@/server/db/client";
 import * as schema from "@/server/db/schema";
 
 const DAY_IN_SECONDS = 60 * 60 * 24;
 
+/** Whether a GitHub user ID is on the access list. */
 export function isListed(
   accessList: ReadonlySet<string>,
-  login: string | null | undefined,
+  githubId: unknown,
 ): boolean {
-  return typeof login === "string" && accessList.has(login.toLowerCase());
+  const id = typeof githubId === "number" ? String(githubId) : githubId;
+  return typeof id === "string" && accessList.has(id);
 }
 
 export function createAuth(config: ServerConfig["auth"], db: Database) {
@@ -23,23 +26,26 @@ export function createAuth(config: ServerConfig["auth"], db: Database) {
     telemetry: { enabled: false },
     // Failures that happen before Better Auth knows the sign-in's own error
     // page, such as an expired state, also land on the sign-in page.
-    onAPIError: { errorURL: new URL("/entrar", config.baseUrl).toString() },
+    onAPIError: { errorURL: new URL(SIGN_IN_PATH, config.baseUrl).toString() },
     database: drizzleAdapter(db, { provider: "pg", schema }),
     user: {
       modelName: "learner",
       additionalFields: {
+        githubId: { type: "string", required: true },
         githubLogin: { type: "string", required: true },
       },
       // Runs before a Learner is created and on every later GitHub sign-in,
       // with the profile GitHub just returned. Refusing here means no Learner
       // and no session.
       validateUserInfo: ({ source }) => {
-        const login = source.oauth?.profile?.login;
         const fromGitHub =
           source.method === "oauth" && source.oauth?.providerId === "github";
 
-        if (fromGitHub && typeof login === "string") {
-          if (isListed(config.accessList, login)) return;
+        if (
+          fromGitHub &&
+          isListed(config.accessList, source.oauth?.profile?.id)
+        ) {
+          return;
         }
         return {
           error: ACCESS_RESTRICTED,
@@ -79,7 +85,10 @@ export function createAuth(config: ServerConfig["auth"], db: Database) {
       github: {
         clientId: config.github.clientId,
         clientSecret: config.github.clientSecret,
-        mapProfileToUser: (profile) => ({ githubLogin: profile.login }),
+        mapProfileToUser: (profile) => ({
+          githubId: String(profile.id),
+          githubLogin: profile.login,
+        }),
         // Keeps name, avatar and login in step with GitHub on each sign-in.
         overrideUserInfoOnSignIn: true,
       },

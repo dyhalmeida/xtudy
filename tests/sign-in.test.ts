@@ -62,12 +62,12 @@ describe("Sign-in with GitHub", () => {
       DATABASE_URL: inject("databaseUrl"),
       BETTER_AUTH_SECRET: secret,
       BETTER_AUTH_URL: baseUrl,
-      ALLOWED_GITHUB_LOGINS: accessList,
+      ALLOWED_GITHUB_IDS: accessList,
     });
 
   beforeAll(async () => {
     github = await startGitHubStandIn();
-    server = await startServer({ env: env("ana-souza, bruno-lima") });
+    server = await startServer({ env: env(`${ana.id}, ${bruno.id}`) });
   });
 
   afterAll(async () => {
@@ -168,19 +168,31 @@ describe("Sign-in with GitHub", () => {
     expect(response.status).toBe(404);
   });
 
-  it("keeps the session across a server restart and closes it once the login leaves the list", async () => {
+  it("refuses an account that took over the login of a listed account", async () => {
+    const browser = new Browser(server.baseUrl);
+    const impostor: GitHubAccount = { ...carla, login: ana.login };
+
+    const callback = await signInWithGitHub(browser, github, impostor);
+
+    expect(callback.headers.get("location")).toContain(
+      "error=access_restricted",
+    );
+    expect(sessionCookieOf(browser)).toBeUndefined();
+  });
+
+  it("keeps the session across a server restart and ends it once the account leaves the list", async () => {
     const browser = new Browser(server.baseUrl);
     await signInWithGitHub(browser, github, bruno);
     const port = server.port;
     await server.stop();
 
-    server = await startServer({ port, env: env("ana-souza, bruno-lima") });
+    server = await startServer({ port, env: env(`${ana.id}, ${bruno.id}`) });
     const afterRestart = await browser.fetch("/");
     expect(afterRestart.status).toBe(200);
     expect(await afterRestart.text()).toContain("Bruno Lima");
 
     await server.stop();
-    server = await startServer({ port, env: env("ana-souza") });
+    server = await startServer({ port, env: env(String(ana.id)) });
     const afterRemoval = await browser.fetch("/");
     const html = await afterRemoval.text();
     expect(html).not.toContain("Bruno Lima");
@@ -190,5 +202,11 @@ describe("Sign-in with GitHub", () => {
     expect(signInAgain.headers.get("location")).toContain(
       "error=access_restricted",
     );
+
+    // Listing the account again does not revive the session it had.
+    await server.stop();
+    server = await startServer({ port, env: env(`${ana.id}, ${bruno.id}`) });
+    const afterRelisting = await browser.fetch("/");
+    expect(await afterRelisting.text()).not.toContain("Bruno Lima");
   });
 });
