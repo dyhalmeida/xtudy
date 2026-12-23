@@ -1,0 +1,55 @@
+{
+  "name": "xtudy",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "pnpm lint:biome && pnpm lint:eslint",
+    "lint:biome": "biome check",
+    "lint:eslint": "eslint --max-warnings=0 .",
+    "format": "biome check --write",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "next build && vitest run",
+    "test:unit": "vitest run --project unit",
+    "test:server": "next build && vitest run --project server",
+    "test:watch": "vitest --project unit",
+    "prepare": "lefthook install"
+  },
+  "dependencies": {
+    "@base-ui/react": "^1.10.0",
+    "class-variance-authority": "^0.7.1",
+    "cn": "^0.5.2",
+    "lucide-react": "^1.96.0",
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "shadcn": "^4.24.1",
+    "tw-animate-css": "^1.5.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.12",
+    "@tailwindcss/turbopack": "4.3.3",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "^22.20.8",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@typescript-eslint/parser": "8.77.0",
+    "@vitejs/plugin-react": "6.4.0",
+    "@vitest/eslint-plugin": "1.6.28",
+    "eslint": "10.17.0",
+    "jsdom": "^31.3.0",
+    "lefthook": "2.3.3",
+    "tailwindcss": "4.3.3",
+    "typescript": "~6.0.3",
+    "vite": "^8.4.5",
+    "vitest": "5.1.2"
+  },
+  "packageManager": "pnpm@10.33.0",
+  "engines": {
+    "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
+  }
+}
