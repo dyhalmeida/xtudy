@@ -239,3 +239,18 @@ function ruleOf(issue: z.core.$ZodIssue): CourseMapRuleCode | undefined {
   const rule: unknown = issue.params?.rule;
   return COURSE_MAP_RULE_CODES.find((code) => code === rule);
 }
+
+/** Formats an issue path for people, e.g. `modules[1].lessons[0].url`. */
+export function formatCourseMapPath(path: CourseMapIssue["path"]): string {
+  if (path.length === 0) {
+    return "(root)";
+  }
+  return path
+    .map((segment, index) => {
+      if (typeof segment === "number") {
+        return `[${segment}]`;
+      }
+      return index === 0 ? segment : `.${segment}`;
+    })
+    .join("");
+}
