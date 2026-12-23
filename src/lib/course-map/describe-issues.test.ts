@@ -124,4 +124,16 @@ describe("describeCourseMapIssues", () => {
       },
     ]);
   });
+
+  it("explains a video longer than 24 hours", () => {
+    const problems = describeBroken((map) => {
+      map.modules[0].lessons[0].durationSeconds = 90_000;
+    });
+
+    expect(problems.map((item) => item.problem)).toEqual(
+      expect.arrayContaining([
+        "A duração deve ser de no máximo 24 horas (86.400 segundos).",
+      ]),
+    );
+  });
 });

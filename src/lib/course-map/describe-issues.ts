@@ -128,6 +128,9 @@ function describeProblem(issue: CourseMapIssue, input: unknown): string {
       return "Não pode ficar vazio.";
 
     case "too_big":
+      if (field === "durationSeconds") {
+        return "A duração deve ser de no máximo 24 horas (86.400 segundos).";
+      }
       return "O valor é grande demais.";
 
     case "invalid_format":

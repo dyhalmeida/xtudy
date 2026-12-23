@@ -20,15 +20,21 @@ import { z } from "zod";
 
 export const COURSE_MAP_SCHEMA_VERSION = 1;
 
+/** A video longer than this is taken as a mistake. Keeps sums within 32 bits. */
+export const MAX_VIDEO_DURATION_SECONDS = 24 * 60 * 60;
+
 const sourceId = z.string().trim().min(1);
 const title = z.string().trim().min(1);
-const url = z.url({ protocol: /^https$/ }).refine((value) => {
-  if (!URL.canParse(value)) {
-    return true; // Already reported by z.url().
-  }
-  const { username, password } = new URL(value);
-  return username === "" && password === "";
-}, "Links must not carry credentials");
+const url = z
+  .url({ protocol: /^https$/ })
+
+  .refine((value) => {
+    if (!URL.canParse(value)) {
+      return true; // Already reported by z.url().
+    }
+    const { username, password } = new URL(value);
+    return username === "" && password === "";
+  }, "Links must not carry credentials");
 
 const lessonBase = {
   sourceId,
@@ -40,7 +46,12 @@ const lessonBase = {
 const videoLesson = z.strictObject({
   ...lessonBase,
   type: z.literal("video"),
-  durationSeconds: z.number().int().positive().optional(),
+  durationSeconds: z
+    .number()
+    .int()
+    .positive()
+    .max(MAX_VIDEO_DURATION_SECONDS)
+    .optional(),
 });
 
 const textLesson = z.strictObject({ ...lessonBase, type: z.literal("text") });

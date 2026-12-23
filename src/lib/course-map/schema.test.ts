@@ -84,6 +84,21 @@ describe("validateCourseMap", () => {
     ]);
   });
 
+  it("accepts a video of 24 hours and rejects a longer one", () => {
+    const longest = sampleMap();
+    longest.modules[0].lessons[0].durationSeconds = 86_400;
+    const tooLong = sampleMap();
+    tooLong.modules[0].lessons[0].durationSeconds = 86_401;
+
+    expect(validateCourseMap(longest).success).toBe(true);
+    expect(issuesOf(tooLong)).toEqual([
+      expect.objectContaining({
+        path: ["modules", 0, "lessons", 0, "durationSeconds"],
+        code: "too_big",
+      }),
+    ]);
+  });
+
   it("rejects unknown fields wherever they appear", () => {
     const map = sampleMap();
     map.accessToken = "secret";
