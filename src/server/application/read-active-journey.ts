@@ -29,6 +29,8 @@ export type JourneyLesson = {
   xp: number;
   /** The Study Day of its Lesson Completion, `YYYY-MM-DD`, or null. */
   completedOn: string | null;
+  /** An Archived Lesson: completed, then gone from the original platform. */
+  archived: boolean;
 };
 
 export type JourneyModule = {
@@ -42,6 +44,8 @@ export type JourneyModule = {
   completedLessonCount: number;
   /** Sum of the known video durations of the completed Lessons, in seconds. */
   completedVideoDurationSeconds: number;
+  /** The Module left the original platform and holds only Archived Lessons. */
+  archived: boolean;
   /** Only the current Phase's Modules carry their Lessons: null for the rest. */
   lessons: JourneyLesson[] | null;
 };
@@ -151,6 +155,7 @@ export async function readActiveJourney(
         videoDurationSeconds: sql<number>`coalesce(sum(${lesson.durationSeconds}), 0)::int`,
         completedLessonCount: sql<number>`count(${lessonCompletion.id})::int`,
         completedVideoDurationSeconds: sql<number>`coalesce(sum(${lesson.durationSeconds}) filter (where ${lessonCompletion.id} is not null), 0)::int`,
+        archivedLessonCount: sql<number>`(count(*) filter (where ${lesson.archivedAt} is not null))::int`,
       })
       .from(phaseModule)
       .innerJoin(lesson, eq(lesson.moduleId, phaseModule.moduleId))
@@ -175,6 +180,7 @@ export async function readActiveJourney(
         durationSeconds: lesson.durationSeconds,
         completedOn: lessonCompletion.studyDay,
         completedXp: lessonCompletion.xp,
+        archivedAt: lesson.archivedAt,
       })
       .from(phaseModule)
       .innerJoin(lesson, eq(lesson.moduleId, phaseModule.moduleId))
@@ -192,9 +198,19 @@ export async function readActiveJourney(
   const currentPhase = lessonRows[0]?.phaseId ?? null;
 
   const lessonsOfModule = new Map<string, JourneyLesson[]>();
-  for (const { phaseId: _, moduleId, completedXp, ...row } of lessonRows) {
+  for (const {
+    phaseId: _,
+    moduleId,
+    completedXp,
+    archivedAt,
+    ...row
+  } of lessonRows) {
     const list = lessonsOfModule.get(moduleId) ?? [];
-    list.push({ ...row, xp: completedXp ?? lessonReward(row).xp });
+    list.push({
+      ...row,
+      xp: completedXp ?? lessonReward(row).xp,
+      archived: archivedAt !== null,
+    });
     lessonsOfModule.set(moduleId, list);
   }
   const totalsOfModule = new Map(totals.map((row) => [row.moduleId, row]));
@@ -209,6 +225,10 @@ export async function readActiveJourney(
       completedLessonCount: moduleTotals?.completedLessonCount ?? 0,
       completedVideoDurationSeconds:
         moduleTotals?.completedVideoDurationSeconds ?? 0,
+      archived:
+        moduleTotals !== undefined &&
+        moduleTotals.lessonCount > 0 &&
+        moduleTotals.archivedLessonCount === moduleTotals.lessonCount,
       lessons:
         phaseId === currentPhase ? (lessonsOfModule.get(row.id) ?? []) : null,
     });

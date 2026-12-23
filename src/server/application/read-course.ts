@@ -18,6 +18,11 @@ export type CourseOutlineModule = {
   /** Sum of the known video durations, in seconds. */
   videoDurationSeconds: number;
   videosWithoutDuration: number;
+  /**
+   * The Module left the original platform and stays only for the Archived
+   * Lessons it holds, which are all its Lessons.
+   */
+  archived: boolean;
 };
 
 export type CourseOutlineSection = {
@@ -75,6 +80,7 @@ export async function readCourse(
         lessons: sql<number>`count(${lesson.id})::int`,
         videoDurationSeconds: sql<number>`coalesce(sum(${lesson.durationSeconds}), 0)::int`,
         videosWithoutDuration: sql<number>`(count(*) filter (where ${lesson.type} = 'video' and ${lesson.durationSeconds} is null))::int`,
+        archivedLessons: sql<number>`(count(${lesson.id}) filter (where ${lesson.archivedAt} is not null))::int`,
       })
       .from(courseModule)
       .leftJoin(lesson, eq(lesson.moduleId, courseModule.id))
@@ -85,18 +91,27 @@ export async function readCourse(
 
   // One pass over the Modules, kept in order inside each section.
   const modulesBySection = new Map<string | null, CourseOutlineModule[]>();
-  for (const { sectionId, position, ...row } of modules) {
+  for (const { sectionId, position, archivedLessons, ...row } of modules) {
     const list = modulesBySection.get(sectionId) ?? [];
-    list.push({ ...row, number: position + 1 });
+    list.push({
+      ...row,
+      number: position + 1,
+      archived: row.lessons > 0 && archivedLessons === row.lessons,
+    });
     modulesBySection.set(sectionId, list);
   }
-  const outlineSections: CourseOutlineSection[] =
-    sections.length === 0
-      ? [{ id: null, title: null, modules: modulesBySection.get(null) ?? [] }]
-      : sections.map((section) => ({
-          ...section,
-          modules: modulesBySection.get(section.id) ?? [],
-        }));
+  // A re-import from a map without sections can leave Modules outside the
+  // sections that remain, so they get the implicit section of their own.
+  const withoutSection = modulesBySection.get(null) ?? [];
+  const outlineSections: CourseOutlineSection[] = [
+    ...(sections.length === 0 || withoutSection.length > 0
+      ? [{ id: null, title: null, modules: withoutSection }]
+      : []),
+    ...sections.map((section) => ({
+      ...section,
+      modules: modulesBySection.get(section.id) ?? [],
+    })),
+  ];
 
   let lessons = 0;
   let videoDurationSeconds = 0;

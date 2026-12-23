@@ -18,6 +18,8 @@ export type CourseLesson = {
   url: string;
   /** Only videos have one, and it may be unknown. */
   durationSeconds: number | null;
+  /** An Archived Lesson: completed, then gone from the original platform. */
+  archived: boolean;
 };
 
 /** Neighbouring Lessons that share a Lesson Group label, or have none. */
@@ -85,6 +87,7 @@ export async function readCourseModule(
         url: lesson.url,
         durationSeconds: lesson.durationSeconds,
         groupLabel: lesson.groupLabel,
+        archivedAt: lesson.archivedAt,
       })
       .from(lesson)
       .where(eq(lesson.moduleId, found.id))
@@ -105,7 +108,8 @@ export async function readCourseModule(
   ]);
 
   const lessonGroups: CourseLessonGroup[] = [];
-  for (const { groupLabel, ...entry } of lessons) {
+  for (const { groupLabel, archivedAt, ...row } of lessons) {
+    const entry = { ...row, archived: archivedAt !== null };
     const current = lessonGroups.at(-1);
     if (current && current.label === groupLabel) current.lessons.push(entry);
     else lessonGroups.push({ label: groupLabel, lessons: [entry] });

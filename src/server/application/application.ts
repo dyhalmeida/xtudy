@@ -1,5 +1,10 @@
 import type { Database } from "@/server/db/client";
 import {
+  type AddModulesInput,
+  type AddModulesResult,
+  addModulesToActiveJourney,
+} from "./add-modules-to-active-journey";
+import {
   completeLesson,
   type LessonCompletionInput,
   type LessonCompletionResult,
@@ -71,6 +76,11 @@ export type Application = {
     input: LessonCompletionInput,
   ) => Promise<LessonCompletionResult>;
   readXp: (learner: Learner, now: Date) => Promise<LearnerXp>;
+  addModulesToActiveJourney: (
+    learner: Learner,
+    now: Date,
+    input: AddModulesInput,
+  ) => Promise<AddModulesResult>;
 };
 
 export function createApplication(db: Database): Application {
@@ -90,5 +100,7 @@ export function createApplication(db: Database): Application {
     completeLesson: (learner, now, input) =>
       completeLesson(db, learner, now, input),
     readXp: (learner, now) => readXp(db, learner, now),
+    addModulesToActiveJourney: (learner, now, input) =>
+      addModulesToActiveJourney(db, learner, now, input),
   };
 }

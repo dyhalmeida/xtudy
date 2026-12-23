@@ -13,9 +13,19 @@ import {
   readCourseMapInput,
 } from "./course-map-input";
 import type { Learner } from "./learner";
+import type { CourseChanges } from "./plan-course-update";
+import { applyCourseUpdate } from "./update-course";
 
 export type CourseMapImportResult =
-  { status: "imported"; courseId: string } | CourseMapRefusal;
+  | { status: "imported"; courseId: string }
+  | {
+      status: "updated";
+      courseId: string;
+      changes: CourseChanges;
+      /** Modules the re-import added, which no Journey holds yet. */
+      newModules: { id: string; title: string }[];
+    }
+  | CourseMapRefusal;
 
 /** Rows per INSERT, well below PostgreSQL's limit of 65,535 parameters. */
 const INSERT_BATCH = 1_000;
@@ -28,13 +38,14 @@ const UNIQUE_VIOLATION = "23505";
  * is validated again, whatever the preview said, and everything is saved in
  * one transaction, so a failed import leaves nothing behind.
  *
- * A Course whose `sourceId` is already in the Catalog is refused: updating it
- * is a re-import, which matches items by `sourceId`.
+ * A Course whose `sourceId` is already in the Catalog is re-imported instead:
+ * it is updated in place, matching its items by `sourceId`, so Lesson
+ * Completions and XP survive (see `plan-course-update.ts`).
  */
 export async function importCourseMap(
   db: Database,
   learner: Learner,
-  _now: Date,
+  now: Date,
   input: CourseMapInput,
 ): Promise<CourseMapImportResult> {
   const read = readCourseMapInput(input);
@@ -45,7 +56,7 @@ export async function importCourseMap(
     learner,
     read.map.course.sourceId,
   );
-  if (existing) return { status: "already_in_catalog", course: existing };
+  if (existing) return updateCourse(db, learner, now, existing.id, read.map);
 
   try {
     const courseId = await saveCourse(db, learner, read.map);
@@ -58,9 +69,20 @@ export async function importCourseMap(
       learner,
       read.map.course.sourceId,
     );
-    if (raced) return { status: "already_in_catalog", course: raced };
+    if (raced) return updateCourse(db, learner, now, raced.id, read.map);
     throw error;
   }
+}
+
+async function updateCourse(
+  db: Database,
+  learner: Learner,
+  now: Date,
+  courseId: string,
+  map: CourseMap,
+): Promise<CourseMapImportResult> {
+  const applied = await applyCourseUpdate(db, learner, now, courseId, map);
+  return { status: "updated", courseId, ...applied };
 }
 
 async function saveCourse(

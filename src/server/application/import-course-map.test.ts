@@ -150,7 +150,7 @@ describe("importCourseMap", () => {
     expect(await app.readCatalog(learner, now)).toEqual([]);
   });
 
-  it("refuses a Course already in the Catalog and explains which one", async () => {
+  it("re-imports a Course already in the Catalog instead of adding it twice", async () => {
     const learner = await registerLearner(connection.db);
     const first = await app.importCourseMap(learner, now, {
       content: fictionalCourseMapContent(),
@@ -165,16 +165,15 @@ describe("importCourseMap", () => {
       content: JSON.stringify(renamed),
     });
 
-    const existing = {
-      status: "already_in_catalog",
-      course: {
-        id: first.status === "imported" ? first.courseId : "",
-        title: "Curso Fictício de Astronomia de Bolso",
-      },
-    };
-    expect(preview).toEqual(existing);
-    expect(second).toEqual(existing);
-    expect(await app.readCatalog(learner, now)).toHaveLength(1);
+    const courseId = first.status === "imported" ? first.courseId : "";
+    expect(preview).toMatchObject({
+      status: "update_ready",
+      update: { courseId, title: "Curso Fictício de Astronomia de Bolso" },
+    });
+    expect(second).toMatchObject({ status: "updated", courseId });
+    expect(await app.readCatalog(learner, now)).toMatchObject([
+      { id: courseId, title: "Outro título, mesmo curso" },
+    ]);
   });
 
   it("leaves nothing behind when saving fails halfway", async () => {
