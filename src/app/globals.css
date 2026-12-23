@@ -19,6 +19,14 @@
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar: var(--sidebar);
   --color-chart-5: var(--chart-5);
+  --color-xp: var(--xp);
+  --color-xp-muted: var(--xp-muted);
+  --color-consistency-0: var(--consistency-0);
+  --color-consistency-1: var(--consistency-1);
+  --color-consistency-2: var(--consistency-2);
+  --color-consistency-3: var(--consistency-3);
+  --color-consistency-4: var(--consistency-4);
+  --color-rest-day: var(--rest-day);
   --color-chart-4: var(--chart-4);
   --color-chart-3: var(--chart-3);
   --color-chart-2: var(--chart-2);
@@ -81,40 +89,87 @@
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
+
+  /* Brand colours have no light variant yet; these match `.dark`. */
+  --xp: #f5b740;
+  --xp-muted: #3a2e17;
+  --consistency-0: #2c2c35;
+  --consistency-1: #57419f;
+  --consistency-2: #7a5ae0;
+  --consistency-3: #a18af8;
+  --consistency-4: #d2c5ff;
+  --rest-day: #9a9aa8;
 }
 
+/*
+ * Xtudy is dark-only: graphite surfaces, violet as the main colour and the
+ * Consistency Panel scale, amber reserved for XP. The light values in `:root`
+ * are shadcn defaults kept until the root layout opts into `.dark`.
+ * Contrast ratios (WCAG 2) were measured against `--card` (#1c1c22).
+ */
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  color-scheme: dark;
+  --background: #141418;
+  --foreground: #ededf2;
+  --card: #1c1c22;
+  --card-foreground: #ededf2;
+  --popover: #1c1c22;
+  --popover-foreground: #ededf2;
+  /* 4.90:1 under white text, 3.46:1 against the card. */
+  --primary: #7b52ee;
+  --primary-foreground: #ffffff;
+  --secondary: #26262e;
+  --secondary-foreground: #ededf2;
+  --muted: #26262e;
+  /* 6.80:1 on the card, 6.02:1 on muted. */
+  --muted-foreground: #a3a3b0;
+  --accent: #2a2440;
+  /* Violet for text and links: 7.91:1 on the card. */
+  --accent-foreground: #b8a4ff;
+  --destructive: #ff7a7a;
+  --border: #33333c;
+  /* Control outlines: 3.72:1 on the card. */
+  --input: #74748a;
+  --ring: #b8a4ff;
+  --chart-1: #57419f;
+  --chart-2: #7a5ae0;
+  --chart-3: #a18af8;
+  --chart-4: #d2c5ff;
+  --chart-5: #f5b740;
+  --sidebar: #18181d;
+  --sidebar-foreground: #ededf2;
+  --sidebar-primary: #7b52ee;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #2a2440;
+  --sidebar-accent-foreground: #ededf2;
+  --sidebar-border: #33333c;
+  --sidebar-ring: #b8a4ff;
+
+  /* XP is the only amber in the interface: 9.47:1 on the card. */
+  --xp: #f5b740;
+  --xp-muted: #3a2e17;
+
+  /*
+   * Consistency Panel: an ordinal violet ramp, darker for less Study Time.
+   * Level 0 has no Study Day. Levels 1-4: up to 30 min, up to 60, up to 120,
+   * over 120. Level 1 clears 2:1 against the card and each step is lighter.
+   */
+  --consistency-0: #2c2c35;
+  --consistency-1: #57419f;
+  --consistency-2: #7a5ae0;
+  --consistency-3: #a18af8;
+  --consistency-4: #d2c5ff;
+  /* Rest Days use a neutral hatch, never a violet step: 6.11:1 on the card. */
+  --rest-day: #9a9aa8;
+}
+
+/* The Rest Day mark: a neutral hatch, told apart from the levels by texture. */
+@utility bg-rest-day-hatch {
+  background-image: repeating-linear-gradient(
+    135deg,
+    var(--rest-day) 0 1.5px,
+    transparent 1.5px 4px
+  );
 }
 
 @layer base {
