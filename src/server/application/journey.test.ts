@@ -237,6 +237,26 @@ describe("Journey database rules", () => {
     ).rejects.toThrow();
   });
 
+  it("checks the previous owner too when a Journey changes Learner", async () => {
+    const previous = await registerLearner(connection.db);
+    const next = await registerLearner(connection.db);
+    await insertJourney(previous.id, true);
+    await connection.db.insert(journey).values({
+      learnerId: previous.id,
+      title: "Outra",
+      active: false,
+    });
+
+    await expect(
+      connection.db
+        .update(journey)
+        .set({ learnerId: next.id })
+        .where(
+          sql`${journey.learnerId} = ${previous.id} and ${journey.active}`,
+        ),
+    ).rejects.toThrow();
+  });
+
   it("allows switching the active Journey inside one transaction", async () => {
     const learner = await registerLearner(connection.db);
     await insertJourney(learner.id, true);

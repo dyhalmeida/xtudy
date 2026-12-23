@@ -10,7 +10,7 @@ import {
   useState,
   useTransition,
 } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { formatCount } from "@/lib/format-count";
 
 import { CourseMapPreview } from "../../_components/course-map-preview";
@@ -33,6 +33,8 @@ type TImportState =
       title: string;
       /** The Journey could not be created: the choice stays on screen. */
       journeyFailed?: boolean;
+      /** The Journey exists but the Learner's first one stays active. */
+      journeyKeptInactive?: boolean;
     }
   | (Extract<TPreviewResponse, { status: "ready" }> & { file: File });
 
@@ -102,8 +104,12 @@ export function CourseMapImport() {
     startTransition(async () => {
       try {
         const result = await startJourneyFromCourse(imported.courseId);
-        if (result.status === "started") {
+        if (result.status === "started" && result.active) {
           router.push("/");
+          return;
+        }
+        if (result.status === "started") {
+          setState({ ...imported, journeyKeptInactive: true });
           return;
         }
         setState({ ...imported, journeyFailed: true });
@@ -111,6 +117,39 @@ export function CourseMapImport() {
         setState({ ...imported, journeyFailed: true });
       }
     });
+  }
+
+  if (state.status === "imported" && state.journeyKeptInactive) {
+    return (
+      <section
+        aria-labelledby="journey-created-title"
+        className="flex flex-col gap-4 rounded-xl border bg-card p-5"
+      >
+        <div className="flex flex-col gap-1">
+          <h2 id="journey-created-title" className="font-semibold text-xl">
+            Jornada criada
+          </h2>
+          <p className="text-muted-foreground">
+            A jornada de “{state.title}” foi criada, mas a sua jornada ativa
+            continua a mesma. Trocar de jornada ainda não é possível.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/"
+            className={buttonVariants({ size: "lg", className: "h-11" })}
+          >
+            Ir para a jornada ativa
+          </Link>
+          <Link
+            href={`/catalogo/cursos/${state.courseId}`}
+            className="inline-flex h-11 items-center rounded-lg px-3 font-medium text-sm hover:bg-muted"
+          >
+            Ver o curso
+          </Link>
+        </div>
+      </section>
+    );
   }
 
   if (state.status === "imported") {
@@ -147,7 +186,11 @@ export function CourseMapImport() {
           <Link
             href={`/catalogo/cursos/${state.courseId}`}
             aria-disabled={isPending}
-            className="inline-flex h-11 items-center rounded-lg px-3 font-medium text-sm hover:bg-muted"
+            tabIndex={isPending ? -1 : undefined}
+            onClick={(event) => {
+              if (isPending) event.preventDefault();
+            }}
+            className="inline-flex h-11 items-center rounded-lg px-3 font-medium text-sm hover:bg-muted aria-disabled:pointer-events-none aria-disabled:opacity-50"
           >
             Só manter no catálogo
           </Link>

@@ -43,14 +43,22 @@ DECLARE
 	total integer;
 	active_total integer;
 BEGIN
-	owner := CASE WHEN TG_OP = 'DELETE' THEN OLD.learner_id ELSE NEW.learner_id END;
-	SELECT count(*), count(*) FILTER (WHERE active)
-		INTO total, active_total
-		FROM "journey" WHERE learner_id = owner;
-	IF total > 0 AND active_total <> 1 THEN
-		RAISE EXCEPTION 'Learner % must have exactly one active journey, found % of %', owner, active_total, total
-			USING ERRCODE = 'check_violation';
-	END IF;
+	-- A Journey that changes owner leaves one Learner and joins another: both
+	-- must be checked.
+	FOR owner IN
+		SELECT DISTINCT o FROM unnest(ARRAY[
+			CASE WHEN TG_OP <> 'INSERT' THEN OLD.learner_id END,
+			CASE WHEN TG_OP <> 'DELETE' THEN NEW.learner_id END
+		]) AS o WHERE o IS NOT NULL
+	LOOP
+		SELECT count(*), count(*) FILTER (WHERE active)
+			INTO total, active_total
+			FROM "journey" WHERE learner_id = owner;
+		IF total > 0 AND active_total <> 1 THEN
+			RAISE EXCEPTION 'Learner % must have exactly one active journey, found % of %', owner, active_total, total
+				USING ERRCODE = 'check_violation';
+		END IF;
+	END LOOP;
 	RETURN NULL;
 END;
 $$ LANGUAGE plpgsql;
