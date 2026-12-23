@@ -77,6 +77,10 @@ import {
 } from "./read-journeys";
 import { readStore, type Store } from "./read-store";
 import { type LearnerXp, readXp } from "./read-xp";
+import {
+  type RestDayScheduleResult,
+  scheduleRestDay,
+} from "./schedule-rest-day";
 
 /**
  * The application layer: every system operation the app offers. Each one
@@ -203,6 +207,11 @@ export type Application = {
     learner: Learner,
     now: Date,
   ) => Promise<RestDayPurchaseResult>;
+  scheduleRestDay: (
+    learner: Learner,
+    now: Date,
+    input: { day: string },
+  ) => Promise<RestDayScheduleResult>;
   addModulesToActiveJourney: (
     learner: Learner,
     now: Date,
@@ -252,6 +261,8 @@ export function createApplication(db: Database): Application {
     cancelPurchase: (learner, now, input) =>
       cancelPurchase(db, learner, now, input),
     purchaseRestDay: (learner, now) => purchaseRestDay(db, learner, now),
+    scheduleRestDay: (learner, now, input) =>
+      scheduleRestDay(db, learner, now, input),
     addModulesToActiveJourney: (learner, now, input) =>
       addModulesToActiveJourney(db, learner, now, input),
   };

@@ -60,7 +60,7 @@ export async function readOwnedRestDays(
       scheduledDay: purchase.scheduledDay,
       isStudyDay: sql<boolean>`exists (
         select 1 from ${lessonCompletion}
-        where ${lessonCompletion.learnerId} = ${purchase.learnerId}
+        where ${lessonCompletion.learnerId} = ${learner.id}
           and ${lessonCompletion.studyDay} = ${purchase.scheduledDay}
       )`,
     })
