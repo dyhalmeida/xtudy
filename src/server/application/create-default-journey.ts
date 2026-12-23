@@ -102,6 +102,9 @@ export async function createDefaultJourney(
       .returning({ id: phase.id, position: phase.position });
     const phaseIdAt = new Map(phases.map((row) => [row.position, row.id]));
 
+    // The Modules here come from the Course just checked above. Whatever adds
+    // Modules to a Journey later (#17) must check that each one belongs to a
+    // Course of the same Learner: the database does not.
     await tx.insert(phaseModule).values(
       plan.flatMap((item, phasePosition) =>
         item.moduleIds.map((moduleId, position) => ({

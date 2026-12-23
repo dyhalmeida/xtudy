@@ -11,7 +11,8 @@ CREATE TABLE "phase" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"journey_id" uuid NOT NULL,
 	"title" text NOT NULL,
-	"position" integer NOT NULL
+	"position" integer NOT NULL,
+	CONSTRAINT "phase_id_journeyId_unique" UNIQUE("id","journey_id")
 );
 --> statement-breakpoint
 CREATE TABLE "phase_module" (
@@ -24,9 +25,9 @@ CREATE TABLE "phase_module" (
 --> statement-breakpoint
 ALTER TABLE "journey" ADD CONSTRAINT "journey_learner_id_learner_id_fk" FOREIGN KEY ("learner_id") REFERENCES "public"."learner"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "phase" ADD CONSTRAINT "phase_journey_id_journey_id_fk" FOREIGN KEY ("journey_id") REFERENCES "public"."journey"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "phase_module" ADD CONSTRAINT "phase_module_phase_id_phase_id_fk" FOREIGN KEY ("phase_id") REFERENCES "public"."phase"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "phase_module" ADD CONSTRAINT "phase_module_journey_id_journey_id_fk" FOREIGN KEY ("journey_id") REFERENCES "public"."journey"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "phase_module" ADD CONSTRAINT "phase_module_module_id_course_module_id_fk" FOREIGN KEY ("module_id") REFERENCES "public"."course_module"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "phase_module" ADD CONSTRAINT "phase_module_phase_id_journey_id_phase_id_journey_id_fk" FOREIGN KEY ("phase_id","journey_id") REFERENCES "public"."phase"("id","journey_id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "journey_learner_id_index" ON "journey" USING btree ("learner_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "journey_one_active_per_learner" ON "journey" USING btree ("learner_id") WHERE "journey"."active";--> statement-breakpoint
 CREATE INDEX "phase_journey_id_position_index" ON "phase" USING btree ("journey_id","position");--> statement-breakpoint

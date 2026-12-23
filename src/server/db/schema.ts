@@ -1,12 +1,14 @@
 import { sql } from "drizzle-orm";
 import {
   boolean,
+  foreignKey,
   index,
   integer,
   pgEnum,
   pgTable,
   text,
   timestamp,
+  unique,
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
@@ -218,17 +220,22 @@ export const phase = pgTable(
     /** Order of the Phase in the Journey, from 0. */
     position: integer().notNull(),
   },
-  (table) => [index().on(table.journeyId, table.position)],
+  (table) => [
+    index().on(table.journeyId, table.position),
+    // Target of the composite key of `phase_module`.
+    unique().on(table.id, table.journeyId),
+  ],
 );
 
 export const phaseModule = pgTable(
   "phase_module",
   {
     id: uuid().primaryKey().defaultRandom(),
-    phaseId: uuid()
-      .notNull()
-      .references(() => phase.id, { onDelete: "cascade" }),
-    /** Repeated from the Phase so a Module can appear once per Journey. */
+    phaseId: uuid().notNull(),
+    /**
+     * Repeated from the Phase so a Module can appear once per Journey. The
+     * composite key below makes it the Journey of that very Phase.
+     */
     journeyId: uuid()
       .notNull()
       .references(() => journey.id, { onDelete: "cascade" }),
@@ -239,6 +246,10 @@ export const phaseModule = pgTable(
     position: integer().notNull(),
   },
   (table) => [
+    foreignKey({
+      columns: [table.phaseId, table.journeyId],
+      foreignColumns: [phase.id, phase.journeyId],
+    }).onDelete("cascade"),
     uniqueIndex().on(table.journeyId, table.moduleId),
     index().on(table.phaseId, table.position),
     index().on(table.moduleId),

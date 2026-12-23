@@ -1,5 +1,5 @@
 {
-  "id": "2e575147-c546-4b80-a995-902aba2ecd7a",
+  "id": "bcf0e8cd-da1f-47f0-8064-106657495072",
   "prevId": "4be3f452-b0df-45f9-baeb-cd59ed1ecb71",
   "version": "7",
   "dialect": "postgresql",
@@ -788,7 +788,13 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "phase_id_journeyId_unique": {
+          "name": "phase_id_journeyId_unique",
+          "nullsNotDistinct": false,
+          "columns": ["id", "journey_id"]
+        }
+      },
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
@@ -889,15 +895,6 @@
         }
       },
       "foreignKeys": {
-        "phase_module_phase_id_phase_id_fk": {
-          "name": "phase_module_phase_id_phase_id_fk",
-          "tableFrom": "phase_module",
-          "tableTo": "phase",
-          "columnsFrom": ["phase_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
         "phase_module_journey_id_journey_id_fk": {
           "name": "phase_module_journey_id_journey_id_fk",
           "tableFrom": "phase_module",
@@ -913,6 +910,15 @@
           "tableTo": "course_module",
           "columnsFrom": ["module_id"],
           "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "phase_module_phase_id_journey_id_phase_id_journey_id_fk": {
+          "name": "phase_module_phase_id_journey_id_phase_id_journey_id_fk",
+          "tableFrom": "phase_module",
+          "tableTo": "phase",
+          "columnsFrom": ["phase_id", "journey_id"],
+          "columnsTo": ["id", "journey_id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }

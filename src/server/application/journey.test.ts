@@ -1,7 +1,7 @@
 import { eq, sql } from "drizzle-orm";
 import { afterAll, describe, expect, inject, it } from "vitest";
 import { connectDatabase } from "@/server/db/client";
-import { journey } from "@/server/db/schema";
+import { journey, phase, phaseModule } from "@/server/db/schema";
 import {
   fictionalCourseMapContent,
   generateCourseMap,
@@ -250,5 +250,30 @@ describe("Journey database rules", () => {
       .from(journey)
       .where(sql`${journey.learnerId} = ${learner.id} and ${journey.active}`);
     expect(row?.title).toBe("Outra");
+  });
+
+  it("refuses a Phase Module whose Journey is not the Journey of its Phase", async () => {
+    const learner = await registerLearner(connection.db);
+    const first = await importCourse(learner, mapWithSourceId("fk-a"));
+    const second = await importCourse(learner, mapWithSourceId("fk-b"));
+    const one = await startJourney(learner, first);
+    const two = await startJourney(learner, second);
+    const [phaseOfOne] = await connection.db
+      .select({ id: phase.id })
+      .from(phase)
+      .where(eq(phase.journeyId, one.journeyId));
+    const [moduleOfTwo] = await connection.db
+      .select({ moduleId: phaseModule.moduleId })
+      .from(phaseModule)
+      .where(eq(phaseModule.journeyId, two.journeyId));
+
+    await expect(
+      connection.db.insert(phaseModule).values({
+        phaseId: phaseOfOne?.id ?? "",
+        journeyId: two.journeyId,
+        moduleId: moduleOfTwo?.moduleId ?? "",
+        position: 99,
+      }),
+    ).rejects.toThrow();
   });
 });
