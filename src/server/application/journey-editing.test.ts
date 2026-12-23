@@ -666,3 +666,25 @@ describe("Editing and the rest of the Learner's data", () => {
     });
   });
 });
+
+describe("Reordering with a position that is not a number", () => {
+  it("leaves the Phase where it is", async () => {
+    const learner = await registerLearner(connection.db);
+    const journeyId = await emptyJourney(learner);
+    for (const title of ["A", "B"]) {
+      await app.createPhase(learner, at(2), { journeyId, title });
+    }
+    const [first] = await phaseIds(learner, journeyId);
+
+    await app.movePhase(learner, at(3), {
+      journeyId,
+      phaseId: first ?? "",
+      toIndex: Number.NaN,
+    });
+
+    expect((await outline(learner, journeyId)).map((p) => p.title)).toEqual([
+      "A",
+      "B",
+    ]);
+  });
+});

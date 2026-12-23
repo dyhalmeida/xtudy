@@ -86,7 +86,10 @@ export async function touchJourney(
     .where(eq(journey.id, journeyId));
 }
 
-/** Moves one item of an ordered list to `toIndex`, clamped to the list. */
+/**
+ * Moves one item of an ordered list to `toIndex`, clamped to the list. An
+ * index that is not a number leaves the item where it is.
+ */
 export function reordered<Item>(
   items: readonly Item[],
   from: number,
@@ -95,7 +98,8 @@ export function reordered<Item>(
   const next = [...items];
   const [moved] = next.splice(from, 1);
   if (moved === undefined) return next;
-  next.splice(Math.min(Math.max(toIndex, 0), next.length), 0, moved);
+  const target = Number.isNaN(toIndex) ? from : toIndex;
+  next.splice(Math.min(Math.max(target, 0), next.length), 0, moved);
   return next;
 }
 

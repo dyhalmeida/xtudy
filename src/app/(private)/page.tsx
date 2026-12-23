@@ -45,6 +45,13 @@ async function LearnerHome() {
         </form>
       </div>
 
+      <Link
+        href="/jornadas"
+        className="flex min-h-11 w-fit items-center text-accent-foreground text-sm hover:underline"
+      >
+        Gerenciar jornadas
+      </Link>
+
       {journey ? <ActiveJourneyView journey={journey} /> : <NoJourney />}
     </>
   );
