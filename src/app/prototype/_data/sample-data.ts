@@ -6,6 +6,7 @@
  */
 
 import type { ICareerLevel } from "@/components/career-level-card/career-level.types";
+import { careerLevelProgress } from "@/components/career-level-card/career-level-progress";
 import type { IConsistencyDay } from "@/components/consistency-panel/consistency-panel.types";
 import type { ICatalogCourse } from "@/components/course-card/catalog.types";
 import type {
@@ -40,7 +41,8 @@ export const CAREER_LEVELS: ICareerLevel[] = [
   { name: "Principal", track: "Liderança técnica", minXp: 27600 },
 ];
 
-export const CURRENT_CAREER_LEVEL = "Júnior I";
+export const CURRENT_CAREER_LEVEL = careerLevelProgress(CAREER_LEVELS, TOTAL_XP)
+  .current.name;
 
 // ---------------------------------------------------------------------------
 // Consistency
@@ -84,9 +86,9 @@ function buildConsistencyDays(): IConsistencyDay[] {
 
     const roll = random();
     let studyMinutes = Math.round(10 + roll * roll * 170);
-    if (date === TODAY) studyMinutes = STUDY_MINUTES_TODAY;
     // Now and then a day with only texts or quizzes: a Study Day of 0 minutes.
     if (roll > 0.97) studyMinutes = 0;
+    if (date === TODAY) studyMinutes = STUDY_MINUTES_TODAY;
     days.push({ date, studyMinutes, isStudyDay: true, isRestDay: false });
   }
 

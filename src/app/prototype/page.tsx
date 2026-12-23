@@ -26,14 +26,18 @@ export default function JourneyPrototypePage() {
   const progress = lessonProgress(
     JOURNEY_PHASES.flatMap((phase) => phase.modules.flatMap((m) => m.lessons)),
   );
-  const currentPhase =
-    JOURNEY_PHASES.findIndex((phase) => phase.status === "current") + 1;
+  const currentIndex = JOURNEY_PHASES.findIndex(
+    (phase) => phase.status === "current",
+  );
 
   return (
     <>
       <header className="flex flex-col gap-1">
         <p className="font-medium text-accent-foreground text-sm">
-          Jornada ativa · Fase {currentPhase} de {JOURNEY_PHASES.length}
+          Jornada ativa
+          {currentIndex === -1
+            ? null
+            : ` · Fase ${currentIndex + 1} de ${JOURNEY_PHASES.length}`}
         </p>
         <h1 className="font-heading font-semibold text-3xl tracking-tight lg:text-4xl">
           {ACTIVE_JOURNEY_TITLE}
