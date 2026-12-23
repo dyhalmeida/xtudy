@@ -1,5 +1,9 @@
 import type { Database } from "@/server/db/client";
 import {
+  cancelPurchase,
+  type PurchaseCancellationResult,
+} from "./cancel-purchase";
+import {
   completeLesson,
   type LessonCompletionInput,
   type LessonCompletionResult,
@@ -46,6 +50,7 @@ import {
   previewCourseMap,
 } from "./preview-course-map";
 import { type Profile, readProfile } from "./profile";
+import { purchaseReward, type RewardPurchaseResult } from "./purchase-reward";
 import { type ActiveJourney, readActiveJourney } from "./read-active-journey";
 import { type CatalogCourse, readCatalog } from "./read-catalog";
 import { type Consistency, readConsistency } from "./read-consistency";
@@ -60,6 +65,7 @@ import {
   listJourneys,
   readJourney,
 } from "./read-journeys";
+import { readStore, type Store } from "./read-store";
 import { type LearnerXp, readXp } from "./read-xp";
 
 /**
@@ -172,6 +178,17 @@ export type Application = {
   ) => Promise<LessonCompletionResult>;
   readXp: (learner: Learner, now: Date) => Promise<LearnerXp>;
   readConsistency: (learner: Learner, now: Date) => Promise<Consistency>;
+  readStore: (learner: Learner, now: Date) => Promise<Store>;
+  purchaseReward: (
+    learner: Learner,
+    now: Date,
+    input: { rewardId: string },
+  ) => Promise<RewardPurchaseResult>;
+  cancelPurchase: (
+    learner: Learner,
+    now: Date,
+    input: { purchaseId: string },
+  ) => Promise<PurchaseCancellationResult>;
 };
 
 export function createApplication(db: Database): Application {
@@ -210,5 +227,10 @@ export function createApplication(db: Database): Application {
       completeLesson(db, learner, now, input),
     readXp: (learner, now) => readXp(db, learner, now),
     readConsistency: (learner, now) => readConsistency(db, learner, now),
+    readStore: (learner, now) => readStore(db, learner, now),
+    purchaseReward: (learner, now, input) =>
+      purchaseReward(db, learner, now, input),
+    cancelPurchase: (learner, now, input) =>
+      cancelPurchase(db, learner, now, input),
   };
 }

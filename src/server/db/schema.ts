@@ -38,6 +38,12 @@ export const learner = pgTable("learner", {
   image: text(),
   githubId: text().notNull().unique("learner_github_id_unique"),
   githubLogin: text().notNull(),
+  /**
+   * When the Store gave the Learner the starter Rewards. Set once, in the same
+   * transaction that creates them, so a starter Reward the Learner deletes
+   * never comes back.
+   */
+  starterRewardsSeededAt: timestamp({ withTimezone: true }),
   ...timestamps,
 });
 
@@ -294,5 +300,82 @@ export const lessonCompletion = pgTable(
       "lesson_completion_study_time_not_negative",
       sql`${table.studyTimeSeconds} >= 0`,
     ),
+  ],
+);
+
+// Store. A Reward belongs to one Learner. Its Reward Locks are columns of
+// its own: a minimum Study Time today and the weekdays it can be bought on,
+// both in São Paulo. A Purchase copies the name and price of what was bought,
+// so editing or deleting a Reward later never rewrites the history.
+
+export const rewardIcon = pgEnum("reward_icon", [
+  "tv",
+  "gamepad",
+  "bed",
+  "bag",
+  "clapperboard",
+  "monitor",
+  "gift",
+]);
+
+export const reward = pgTable(
+  "reward",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    learnerId: text()
+      .notNull()
+      .references(() => learner.id, { onDelete: "cascade" }),
+    name: text().notNull(),
+    icon: rewardIcon().notNull(),
+    priceXp: integer().notNull(),
+    /** Reward Lock: minutes of Study Time needed today. Null for none. */
+    minStudyMinutesToday: integer(),
+    /**
+     * Reward Lock: the weekdays it can be bought on, 0 for Sunday to 6 for
+     * Saturday. Null for any day.
+     */
+    allowedWeekdays: integer().array(),
+    ...timestamps,
+  },
+  (table) => [
+    index().on(table.learnerId),
+    check("reward_price_positive", sql`${table.priceXp} >= 1`),
+    check(
+      "reward_min_study_minutes_positive",
+      sql`${table.minStudyMinutesToday} >= 1`,
+    ),
+    check(
+      "reward_allowed_weekdays_valid",
+      sql`cardinality(${table.allowedWeekdays}) >= 1 and ${table.allowedWeekdays} <@ array[0, 1, 2, 3, 4, 5, 6]`,
+    ),
+  ],
+);
+
+/** What a Purchase bought. Rest Days join in a later ticket. */
+export const purchaseKind = pgEnum("purchase_kind", ["reward"]);
+
+export const purchase = pgTable(
+  "purchase",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    learnerId: text()
+      .notNull()
+      .references(() => learner.id, { onDelete: "cascade" }),
+    kind: purchaseKind().notNull(),
+    /** Null once the Reward is deleted: the Purchase keeps its own copy. */
+    rewardId: uuid().references(() => reward.id, { onDelete: "set null" }),
+    /** The name of what was bought, as it was at that moment. */
+    itemName: text().notNull(),
+    /** The price in force at that moment, refunded in full on cancellation. */
+    pricePaidXp: integer().notNull(),
+    purchasedAt: timestamp({ withTimezone: true }).notNull(),
+    /** The calendar day in São Paulo it was made, the only day to cancel it. */
+    purchaseDay: date({ mode: "string" }).notNull(),
+    cancelledAt: timestamp({ withTimezone: true }),
+  },
+  (table) => [
+    index().on(table.learnerId, table.purchasedAt),
+    index().on(table.rewardId),
+    check("purchase_price_paid_positive", sql`${table.pricePaidXp} >= 1`),
   ],
 );

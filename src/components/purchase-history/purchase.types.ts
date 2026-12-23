@@ -5,4 +5,22 @@ export interface IPurchase {
   pricePaidXp: number;
   /** `YYYY-MM-DD` in the Learner's time zone. */
   purchasedOn: string;
+  /** Cancelled with a refund. It stays in the history. */
+  isCancelled?: boolean;
 }
+
+/** What happened to the last attempt to cancel a Purchase. */
+export type TPurchaseCancellationState =
+  | { status: "idle" }
+  | { status: "cancelled" }
+  /** The day the Purchase was made is over. */
+  | { status: "cancellation_closed" }
+  | { status: "already_cancelled" }
+  | { status: "purchase_not_found" }
+  | { status: "failed" };
+
+/** Cancels the Purchase whose id comes in the form's `purchaseId`. */
+export type TPurchaseCancellationAction = (
+  state: TPurchaseCancellationState,
+  formData: FormData,
+) => Promise<TPurchaseCancellationState>;

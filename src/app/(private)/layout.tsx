@@ -17,6 +17,7 @@ const NAV_ITEMS: IAppNavItem[] = [
     icon: "journeys",
     matchNested: true,
   },
+  { href: "/loja", label: "Loja", icon: "store" },
   { href: "/catalogo", label: "Catálogo", icon: "catalog", matchNested: true },
 ];
 

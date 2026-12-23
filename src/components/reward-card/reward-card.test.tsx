@@ -1,5 +1,6 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import type { TRewardPurchaseState } from "./reward.types";
 import { RewardCard } from "./reward-card";
 
 const CINEMA = {
@@ -57,5 +58,48 @@ describe("RewardCard", () => {
     });
     expect(buy).toBeDisabled();
     expect(buy).toHaveTextContent("Bloqueado");
+  });
+
+  it("buys the Reward through its action", async () => {
+    const buyAction = vi.fn(
+      async (): Promise<TRewardPurchaseState> => ({ status: "purchased" }),
+    );
+    render(
+      <RewardCard reward={CINEMA} xpBalance={760} buyAction={buyAction} />,
+    );
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Comprar Filme no cinema" }),
+    );
+
+    await vi.waitFor(() => expect(buyAction).toHaveBeenCalledTimes(1));
+  });
+
+  it("says why the server refused a Purchase the card allowed", async () => {
+    const buyAction = async (): Promise<TRewardPurchaseState> => ({
+      status: "insufficient_xp",
+      missingXp: 40,
+    });
+    const { rerender } = render(
+      <RewardCard reward={CINEMA} xpBalance={760} buyAction={buyAction} />,
+    );
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Comprar Filme no cinema" }),
+    );
+    // The action refreshes the page, which brings the real XP Balance.
+    rerender(
+      <RewardCard reward={CINEMA} xpBalance={560} buyAction={buyAction} />,
+    );
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Saldo insuficiente agora: faltam 40 XP.",
+    );
+
+    // Once the XP Balance covers it again, the old refusal goes away.
+    rerender(
+      <RewardCard reward={CINEMA} xpBalance={600} buyAction={buyAction} />,
+    );
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 });

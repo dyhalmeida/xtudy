@@ -1,23 +1,78 @@
+"use client";
+
 import { cn } from "cn";
 import { LockIcon, LockOpenIcon } from "lucide-react";
+import { unstable_rethrow } from "next/navigation";
+import { type ReactNode, useActionState } from "react";
 import { ProgressBar } from "@/components/progress-bar/progress-bar";
 import { RewardIcon } from "@/components/reward-icon/reward-icon";
 import { Button } from "@/components/ui/button";
 import { XpAmount } from "@/components/xp-amount/xp-amount";
 import { formatXp } from "@/lib/format-xp";
 
-import type { IReward } from "./reward.types";
+import type {
+  IReward,
+  TRewardPurchaseAction,
+  TRewardPurchaseState,
+} from "./reward.types";
 
 export interface IRewardCardProps {
   reward: IReward;
   xpBalance: number;
+  /** Buys the Reward. Without it the button does nothing, as in samples. */
+  buyAction?: TRewardPurchaseAction;
   className?: string;
 }
 
-export function RewardCard({ reward, xpBalance, className }: IRewardCardProps) {
+const INITIAL_STATE: TRewardPurchaseState = { status: "idle" };
+
+/** Why the server refused a Purchase the card allowed. */
+function describeRefusal(state: TRewardPurchaseState): string | null {
+  switch (state.status) {
+    case "locked":
+      return "Esta recompensa ficou bloqueada. Veja o bloqueio acima.";
+    case "insufficient_xp":
+      return `Saldo insuficiente agora: faltam ${formatXp(state.missingXp)} XP.`;
+    case "reward_not_found":
+      return "Esta recompensa não está mais na loja.";
+    case "failed":
+      return "Não foi possível comprar. Tente de novo.";
+    default:
+      return null;
+  }
+}
+
+async function noPurchase(): Promise<TRewardPurchaseState> {
+  return INITIAL_STATE;
+}
+
+export function RewardCard({
+  reward,
+  xpBalance,
+  buyAction,
+  className,
+}: IRewardCardProps) {
+  const [state, formAction, isPending] = useActionState(
+    async (
+      previous: TRewardPurchaseState,
+      formData: FormData,
+    ): Promise<TRewardPurchaseState> => {
+      try {
+        return await (buyAction ?? noPurchase)(previous, formData);
+      } catch (error) {
+        // A signed-out Learner is redirected to sign in: let Next.js do it.
+        unstable_rethrow(error);
+        return { status: "failed" };
+      }
+    },
+    INITIAL_STATE,
+  );
   const missingXp = Math.max(reward.priceXp - xpBalance, 0);
   const isLocked = reward.locks.some((lock) => !lock.isMet);
   const canBuy = missingXp === 0 && !isLocked;
+  // Once the page refreshes, a refusal the card itself now explains, or one
+  // that no longer holds, is no longer worth showing.
+  const refusal = canBuy ? null : describeRefusal(state);
 
   return (
     <article
@@ -71,26 +126,51 @@ export function RewardCard({ reward, xpBalance, className }: IRewardCardProps) {
         </ul>
       ) : null}
 
-      <Button
-        size="lg"
-        variant={canBuy ? "default" : "outline"}
-        disabled={!canBuy}
-        aria-label={
-          isLocked
-            ? `Comprar ${reward.name} (bloqueado)`
-            : `Comprar ${reward.name}`
-        }
-        className="mt-auto h-11 w-full"
-      >
-        {isLocked ? (
-          <>
-            <LockIcon aria-hidden="true" />
-            Bloqueado
-          </>
-        ) : (
-          "Comprar"
-        )}
-      </Button>
+      {refusal ? (
+        <p role="alert" className="text-destructive text-sm">
+          {refusal}
+        </p>
+      ) : null}
+
+      <PurchaseForm action={buyAction ? formAction : undefined}>
+        <Button
+          type="submit"
+          size="lg"
+          variant={canBuy ? "default" : "outline"}
+          disabled={!canBuy || isPending}
+          aria-label={
+            isLocked
+              ? `Comprar ${reward.name} (bloqueado)`
+              : `Comprar ${reward.name}`
+          }
+          className="mt-auto h-11 w-full"
+        >
+          {isLocked ? (
+            <>
+              <LockIcon aria-hidden="true" />
+              Bloqueado
+            </>
+          ) : (
+            "Comprar"
+          )}
+        </Button>
+      </PurchaseForm>
     </article>
+  );
+}
+
+/** A form around the buy button, only when there is an action to call. */
+function PurchaseForm({
+  action,
+  children,
+}: {
+  action: ((formData: FormData) => void) | undefined;
+  children: ReactNode;
+}) {
+  if (action === undefined) return children;
+  return (
+    <form action={action} className="mt-auto flex">
+      {children}
+    </form>
   );
 }
