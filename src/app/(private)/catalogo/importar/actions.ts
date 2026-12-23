@@ -3,12 +3,19 @@
 import type { ICourseMapProblem } from "@/lib/course-map/describe-issues";
 import type { CourseMapRefusal } from "@/server/application/course-map-input";
 import type { CourseMapImportResult } from "@/server/application/import-course-map";
-import type { CourseMapPreviewResult } from "@/server/application/preview-course-map";
+import type { CourseChanges } from "@/server/application/plan-course-update";
+import type {
+  CourseMapPreviewResult,
+  CourseUpdatePreview,
+} from "@/server/application/preview-course-map";
 import { requireSignedIn } from "@/server/auth/session";
 
+import type { TCourseChangesData } from "../_components/course-changes-preview";
 import type { TCourseMapPreviewData } from "../_components/course-map-preview";
+import { groupCourseChanges } from "../_components/group-course-changes";
 import {
   COURSE_MAP_FIELD,
+  LISTED_CHANGES,
   LISTED_PROBLEMS,
   LISTED_VIDEOS_WITHOUT_DURATION,
   MAX_COURSE_MAP_BYTES,
@@ -23,10 +30,25 @@ export type TCourseMapRefusal =
   | { status: "invalid"; problems: ICourseMapProblem[]; problemCount: number };
 
 export type TPreviewResponse =
-  { status: "ready"; preview: TCourseMapPreviewData } | TCourseMapRefusal;
+  | { status: "ready"; preview: TCourseMapPreviewData }
+  /** The Course is already in the Catalog: this is what a re-import changes. */
+  | { status: "update_ready"; update: TCourseChangesData }
+  | TCourseMapRefusal;
 
 export type TImportResponse =
-  { status: "imported"; courseId: string } | TCourseMapRefusal;
+  | { status: "imported"; courseId: string }
+  | {
+      status: "updated";
+      update: TCourseChangesData;
+      /** Modules the re-import added, which no Journey holds yet. */
+      newModules: { id: string; title: string }[];
+    }
+  | TCourseMapRefusal;
+
+export type TAddNewModulesResponse =
+  | { status: "added" }
+  | { status: "no_active_journey" }
+  | { status: "nothing_to_add" };
 
 export type TStartJourneyResponse =
   /** `active` is false when the Learner already had an Active Journey. */
@@ -45,6 +67,23 @@ export async function startJourneyFromCourse(
     : { status: "course_not_found" };
 }
 
+/**
+ * Offers the Modules a re-import added to the Active Journey, in a new Phase
+ * at its end. Nothing else in the Journey changes.
+ */
+export async function addNewModulesToJourney(
+  courseTitle: string,
+  moduleIds: string[],
+): Promise<TAddNewModulesResponse> {
+  const { learner, application } = await requireSignedIn();
+  const result = await application.addModulesToActiveJourney(
+    learner,
+    new Date(),
+    { moduleIds, phaseTitle: `Novidades de ${courseTitle}` },
+  );
+  return { status: result.status };
+}
+
 /** Previews an uploaded Course Map. Saves nothing. */
 export async function previewCourseMapFile(
   formData: FormData,
@@ -55,9 +94,13 @@ export async function previewCourseMapFile(
   const result = await application.previewCourseMap(learner, new Date(), {
     content: file.content,
   });
-  return result.status === "ready"
-    ? { status: "ready", preview: trimPreview(result) }
-    : trimRefusal(result);
+  if (result.status === "ready") {
+    return { status: "ready", preview: trimPreview(result) };
+  }
+  if (result.status === "update_ready") {
+    return { status: "update_ready", update: trimChanges(result.update) };
+  }
+  return trimRefusal(result);
 }
 
 /** Imports an uploaded Course Map, validating it again on the server. */
@@ -72,7 +115,19 @@ export async function importCourseMapFile(
     new Date(),
     { content: file.content },
   );
-  return result.status === "imported" ? result : trimRefusal(result);
+  if (result.status === "imported") return result;
+  if (result.status === "updated") {
+    return {
+      status: "updated",
+      update: trimChanges({
+        courseId: result.courseId,
+        title: result.changes.course.title,
+        changes: result.changes,
+      }),
+      newModules: result.newModules,
+    };
+  }
+  return trimRefusal(result);
 }
 
 // The file travels as multipart data rather than as a string argument, which
@@ -101,6 +156,18 @@ function trimPreview(
       LISTED_VIDEOS_WITHOUT_DURATION,
     ),
     videosWithoutDurationCount: videosWithoutDuration.length,
+  };
+}
+
+function trimChanges(update: CourseUpdatePreview): TCourseChangesData {
+  const changes: CourseChanges = update.changes;
+  return {
+    courseId: update.courseId,
+    title: update.title,
+    completeness: changes.completeness,
+    course: changes.course,
+    hasChanges: changes.hasChanges,
+    groups: groupCourseChanges(changes, LISTED_CHANGES),
   };
 }
 
