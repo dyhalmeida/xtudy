@@ -33,6 +33,8 @@ type TImportState =
       title: string;
       /** The Journey could not be created: the choice stays on screen. */
       journeyFailed?: boolean;
+      /** The Learner asked for the Journey and the request is running. */
+      creatingJourney?: boolean;
       /** The Journey exists but the Learner's first one stays active. */
       journeyKeptInactive?: boolean;
     }
@@ -100,6 +102,7 @@ export function CourseMapImport() {
   function handleStartJourney() {
     if (state.status !== "imported") return;
     const imported = state;
+    setState({ ...imported, creatingJourney: true, journeyFailed: false });
 
     startTransition(async () => {
       try {
@@ -181,7 +184,9 @@ export function CourseMapImport() {
             disabled={isPending}
             onClick={handleStartJourney}
           >
-            {isPending ? "Criando…" : "Criar jornada com este curso"}
+            {state.creatingJourney
+              ? "Criando…"
+              : "Criar jornada com este curso"}
           </Button>
           <Link
             href={`/catalogo/cursos/${state.courseId}`}

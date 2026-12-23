@@ -10,9 +10,6 @@ const actions = vi.hoisted(() => ({
 }));
 const router = vi.hoisted(() => ({ push: vi.fn() }));
 
-// Rendering waits on server action stand-ins, so allow for a busy machine.
-const SLOW = { timeout: 5_000 };
-
 vi.mock("../actions", () => actions);
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
@@ -37,19 +34,24 @@ async function importACourse() {
   fireEvent.change(input as HTMLInputElement, {
     target: { files: [new File(["{}"], "mapa.json")] },
   });
-  const confirm = await screen.findByRole(
-    "button",
-    { name: "Confirmar importação" },
-    SLOW,
-  );
+  const confirm = await screen.findByRole("button", {
+    name: "Confirmar importação",
+  });
   // The button shows as soon as the preview is ready but stays disabled until
   // the preview request settles.
-  await waitFor(() => expect(confirm).toBeEnabled(), SLOW);
+  await waitFor(() => expect(confirm).toBeEnabled());
   fireEvent.click(confirm);
-  await screen.findByText("Curso importado", undefined, SLOW);
+  await screen.findByText("Curso importado");
+  // The choice shows as soon as the import settles but stays disabled until
+  // the import request ends, so wait for it to be usable before acting.
+  const create = await screen.findByRole("button", {
+    name: "Criar jornada com este curso",
+  });
+  await waitFor(() => expect(create).toBeEnabled());
+  return create;
 }
 
-describe("CourseMapImport after an import", { timeout: 15_000 }, () => {
+describe("CourseMapImport after an import", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     actions.previewCourseMapFile.mockResolvedValue({
@@ -67,11 +69,9 @@ describe("CourseMapImport after an import", { timeout: 15_000 }, () => {
   });
 
   it("offers a Journey or keeping the Course in the Catalog, and nothing else yet", async () => {
-    await importACourse();
+    const create = await importACourse();
 
-    expect(
-      screen.getByRole("button", { name: "Criar jornada com este curso" }),
-    ).toBeEnabled();
+    expect(create).toBeEnabled();
     expect(
       screen.getByRole("link", { name: "Só manter no catálogo" }),
     ).toHaveAttribute("href", "/catalogo/cursos/course-1");
@@ -82,39 +82,35 @@ describe("CourseMapImport after an import", { timeout: 15_000 }, () => {
   it("creates no Journey when the Learner only keeps the Course", async () => {
     await importACourse();
 
-    fireEvent.click(
-      screen.getByRole("link", { name: "Só manter no catálogo" }),
-    );
+    const keep = screen.getByRole("link", { name: "Só manter no catálogo" });
+    keep.addEventListener("click", (event) => event.preventDefault());
+    fireEvent.click(keep);
 
     expect(actions.startJourneyFromCourse).not.toHaveBeenCalled();
   });
 
   it("creates the Journey of the imported Course and goes to the home screen", async () => {
-    await importACourse();
+    const create = await importACourse();
 
-    fireEvent.click(
-      screen.getByRole("button", { name: "Criar jornada com este curso" }),
-    );
+    fireEvent.click(create);
 
-    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/"), SLOW);
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/"));
     expect(actions.startJourneyFromCourse).toHaveBeenCalledExactlyOnceWith(
       "course-1",
     );
   });
 
   it("says so when the new Journey is not the active one, instead of going home", async () => {
-    await importACourse();
+    const create = await importACourse();
     actions.startJourneyFromCourse.mockResolvedValue({
       status: "started",
       active: false,
     });
 
-    fireEvent.click(
-      screen.getByRole("button", { name: "Criar jornada com este curso" }),
-    );
+    fireEvent.click(create);
 
     expect(
-      await screen.findByText("Jornada criada", undefined, SLOW),
+      await screen.findByText("Jornada criada", undefined),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Ir para a jornada ativa" }),
@@ -123,16 +119,14 @@ describe("CourseMapImport after an import", { timeout: 15_000 }, () => {
   });
 
   it("stays on the choice and says so when the Journey cannot be created", async () => {
-    await importACourse();
+    const create = await importACourse();
     actions.startJourneyFromCourse.mockResolvedValue({
       status: "course_not_found",
     });
 
-    fireEvent.click(
-      screen.getByRole("button", { name: "Criar jornada com este curso" }),
-    );
+    fireEvent.click(create);
 
-    expect(await screen.findByRole("alert", undefined, SLOW)).toHaveTextContent(
+    expect(await screen.findByRole("alert", undefined)).toHaveTextContent(
       "Algo deu errado ao criar a jornada",
     );
     await waitFor(() =>
