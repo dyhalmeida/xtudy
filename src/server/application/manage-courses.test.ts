@@ -79,9 +79,7 @@ describe("deleteCourse", () => {
     });
     if (first.status !== "created") throw new Error(first.status);
     const second = await app.createJourney(learner, now, { title: "Mista" });
-    const detail = await app.readJourney(learner, now, {
-      journeyId: second.journeyId,
-    });
+    if (second.status !== "created") throw new Error(second.status);
     const phase = await app.createPhase(learner, now, {
       journeyId: second.journeyId,
       title: "Tudo",
@@ -94,7 +92,6 @@ describe("deleteCourse", () => {
         moduleId: String(moduleId),
       });
     }
-    expect(detail).not.toBeNull();
 
     const result = await app.deleteCourse(learner, now, {
       courseId: doomed.courseId,

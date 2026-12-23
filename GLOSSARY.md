@@ -48,6 +48,11 @@ A completed **Lesson** that no longer exists on the original platform, kept so i
 _UI_: Aula arquivada
 _Avoid_: Deleted lesson, inactive lesson
 
+**Archived Course**:
+A **Course** the **Learner** took out of the **Catalog** list without deleting it. It keeps its **Lesson Completions**, XP and the **Modules** already in **Journeys**, is not offered when adding **Modules**, and can be restored. A **Course** with a **Lesson Completion** can only be archived, never deleted.
+_UI_: Curso arquivado
+_Avoid_: Deleted course, hidden course
+
 ### Study plan
 
 **Journey**:
