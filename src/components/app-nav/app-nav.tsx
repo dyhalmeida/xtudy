@@ -18,6 +18,8 @@ export interface IAppNavItem {
   href: string;
   label: string;
   icon: TAppNavIcon;
+  /** Also mark the item current on the pages below `href`. */
+  matchNested?: boolean;
 }
 
 export interface IAppNavProps {
@@ -36,9 +38,27 @@ const ICONS: Record<TAppNavIcon, LucideIcon> = {
  * One navigation for every width: a bar fixed to the bottom of small screens,
  * and a sidebar from `lg` up.
  */
-export function AppNav({ items, xpBalance, className }: IAppNavProps) {
+export function AppNav(props: IAppNavProps) {
   const pathname = usePathname();
 
+  return <AppNavView {...props} pathname={pathname} />;
+}
+
+export interface IAppNavViewProps extends IAppNavProps {
+  /** The path on screen, or null while it is not known yet. */
+  pathname: string | null;
+}
+
+/**
+ * The navigation without reading the URL, for a `<Suspense>` fallback on
+ * routes whose path is only known at request time.
+ */
+export function AppNavView({
+  items,
+  xpBalance,
+  className,
+  pathname,
+}: IAppNavViewProps) {
   return (
     <nav
       aria-label="Áreas"
@@ -51,10 +71,14 @@ export function AppNav({ items, xpBalance, className }: IAppNavProps) {
         Xtudy
       </p>
 
-      <ul className="grid grid-cols-3 lg:flex lg:flex-col lg:gap-1">
+      <ul className="grid auto-cols-fr grid-flow-col lg:flex lg:flex-col lg:gap-1">
         {items.map((item) => {
           const Icon = ICONS[item.icon];
-          const isCurrent = pathname === item.href;
+          const isCurrent =
+            pathname !== null &&
+            (pathname === item.href ||
+              (item.matchNested === true &&
+                pathname.startsWith(`${item.href}/`)));
 
           return (
             <li key={item.href}>
