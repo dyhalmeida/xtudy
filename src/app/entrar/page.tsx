@@ -23,7 +23,6 @@ export default function SignInPage({ searchParams }: PageProps<"/entrar">) {
 async function SignInOptions({
   searchParams,
 }: Pick<PageProps<"/entrar">, "searchParams">) {
-  const { error } = await searchParams;
   await connection();
 
   if (!getServices()) {
@@ -33,6 +32,8 @@ async function SignInOptions({
       </p>
     );
   }
+
+  const { error } = await searchParams;
 
   return (
     <>

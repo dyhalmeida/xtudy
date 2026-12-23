@@ -5,6 +5,9 @@ import { requireSignedIn } from "@/server/auth/session";
 export default function Home() {
   return (
     <main className="flex flex-1 flex-col items-center justify-center gap-4 p-6">
+      <h1 className="text-center font-heading font-semibold text-4xl tracking-tight">
+        Em construção
+      </h1>
       <Suspense fallback={null}>
         <LearnerHome />
       </Suspense>
@@ -18,9 +21,6 @@ async function LearnerHome() {
 
   return (
     <>
-      <h1 className="text-center font-heading font-semibold text-4xl tracking-tight">
-        Em construção
-      </h1>
       <p>Olá, {profile.name}!</p>
       <form action={signOut}>
         <button
