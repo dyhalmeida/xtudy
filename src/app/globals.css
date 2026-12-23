@@ -89,6 +89,16 @@
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
+
+  /* Brand colours have no light variant yet; these match `.dark`. */
+  --xp: #f5b740;
+  --xp-muted: #3a2e17;
+  --consistency-0: #2c2c35;
+  --consistency-1: #57419f;
+  --consistency-2: #7a5ae0;
+  --consistency-3: #a18af8;
+  --consistency-4: #d2c5ff;
+  --rest-day: #9a9aa8;
 }
 
 /*
