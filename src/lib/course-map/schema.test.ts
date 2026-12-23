@@ -114,6 +114,18 @@ describe("validateCourseMap", () => {
     ]);
   });
 
+  it("rejects a lesson on the platform's host name but another port", () => {
+    const map = sampleMap();
+    map.modules[1].lessons[0].url = "https://cursos.exemplo.test:8443/v/1";
+
+    expect(issuesOf(map)).toEqual([
+      expect.objectContaining({
+        path: ["modules", 1, "lessons", 0, "url"],
+        code: "foreign_host",
+      }),
+    ]);
+  });
+
   it.each([
     ["an insecure link", "http://cursos.exemplo.test/astronomia/aulas/x"],
     ["a link with credentials", "https://me:pw@cursos.exemplo.test/aulas/x"],
@@ -185,6 +197,21 @@ describe("validateCourseMap", () => {
         path: ["sections", 1, "moduleIds", 1],
         code: "duplicate_id",
       }),
+    ]);
+  });
+
+  it("rejects a module listed twice in the same section", () => {
+    const map = sampleMap();
+    map.sections[1].moduleIds = ["mod-night", "mod-night"];
+
+    expect(issuesOf(map)).toEqual([
+      {
+        path: ["sections", 1, "moduleIds", 1],
+        code: "duplicate_id",
+        message: expect.stringContaining(
+          'more than once in section "path-practice"',
+        ),
+      },
     ]);
   });
 

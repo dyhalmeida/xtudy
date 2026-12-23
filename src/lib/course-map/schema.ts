@@ -156,7 +156,7 @@ export const courseMapSchema = z
       return;
     }
 
-    const sectionedModules = new Set<string>();
+    const sectionOfModule = new Map<string, string>();
     sections.forEach((item, sectionIndex) => {
       const ids = Array.isArray(item.moduleIds) ? item.moduleIds : [];
       ids.forEach((moduleId, index) => {
@@ -167,19 +167,25 @@ export const courseMapSchema = z
             path,
             `Module "${moduleId}" is not in the map`,
           );
-        } else if (sectionedModules.has(moduleId)) {
-          report(
-            "duplicate_id",
-            path,
-            `Module "${moduleId}" belongs to more than one section`,
-          );
+          return;
         }
-        sectionedModules.add(moduleId);
+        const firstSection = sectionOfModule.get(moduleId);
+        if (firstSection === undefined) {
+          sectionOfModule.set(moduleId, item.sourceId);
+          return;
+        }
+        report(
+          "duplicate_id",
+          path,
+          firstSection === item.sourceId
+            ? `Module "${moduleId}" is listed more than once in section "${item.sourceId}"`
+            : `Module "${moduleId}" belongs to sections "${firstSection}" and "${item.sourceId}"`,
+        );
       });
     });
 
     modules.forEach((item, index) => {
-      if (!sectionedModules.has(item.sourceId)) {
+      if (!sectionOfModule.has(item.sourceId)) {
         report(
           "module_without_section",
           ["modules", index],
@@ -193,7 +199,7 @@ function hostOf(value: unknown): string | undefined {
   if (typeof value !== "string" || !URL.canParse(value)) {
     return undefined;
   }
-  return new URL(value).hostname;
+  return new URL(value).host; // Includes the port, so another port is another host.
 }
 
 export type CourseMap = z.infer<typeof courseMapSchema>;
