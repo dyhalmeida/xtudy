@@ -2,16 +2,20 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { JourneyProgress } from "@/components/journey-progress/journey-progress";
 import { modulesProgress } from "@/components/phase-list/lesson-progress";
 import { PhaseList } from "@/components/phase-list/phase-list";
 import { buttonVariants } from "@/components/ui/button";
+import { XpAmount } from "@/components/xp-amount/xp-amount";
+import { addDays } from "@/lib/calendar-day";
 import { formatCount } from "@/lib/format-count";
-import { formatStudyTime } from "@/lib/format-study-time";
 import type { ActiveJourney } from "@/server/application/read-active-journey";
 import { signOut } from "@/server/auth/actions";
 import { requireSignedIn } from "@/server/auth/session";
 
 import { toJourneyPhases } from "./_components/journey-phases";
+import { completeLessonFromJourney } from "./actions";
+import { readLearnerXp } from "./learner-xp";
 
 export const metadata: Metadata = { title: "Jornada · Xtudy" };
 
@@ -26,9 +30,10 @@ export default function Home() {
 async function LearnerHome() {
   const { learner, application } = await requireSignedIn();
   const now = new Date();
-  const [profile, journey] = await Promise.all([
+  const [profile, journey, xp] = await Promise.all([
     application.readProfile(learner, now),
     application.readActiveJourney(learner, now),
+    readLearnerXp(),
   ]);
 
   return (
@@ -52,7 +57,15 @@ async function LearnerHome() {
         Gerenciar jornadas
       </Link>
 
-      {journey ? <ActiveJourneyView journey={journey} /> : <NoJourney />}
+      {journey ? (
+        <ActiveJourneyView
+          journey={journey}
+          totalXp={xp.totalXp}
+          today={profile.today}
+        />
+      ) : (
+        <NoJourney />
+      )}
     </>
   );
 }
@@ -77,16 +90,29 @@ function NoJourney() {
   );
 }
 
-function ActiveJourneyView({ journey }: { journey: ActiveJourney }) {
+function ActiveJourneyView({
+  journey,
+  totalXp,
+  today,
+}: {
+  journey: ActiveJourney;
+  totalXp: number;
+  /** `YYYY-MM-DD` in São Paulo. */
+  today: string;
+}) {
   const phases = toJourneyPhases(journey);
   const modules = phases.flatMap((phase) => phase.modules);
-  const { totalLessons, totalMinutes } = modulesProgress(modules);
+  const progress = modulesProgress(modules);
+  const currentIndex = phases.findIndex((phase) => phase.status === "current");
 
   return (
     <>
       <header className="flex flex-col gap-1">
         <p className="font-medium text-accent-foreground text-sm">
           Jornada ativa
+          {currentIndex === -1
+            ? null
+            : ` · Fase ${currentIndex + 1} de ${phases.length}`}
         </p>
         <h1 className="font-heading font-semibold text-3xl tracking-tight lg:text-4xl">
           {journey.title}
@@ -95,6 +121,26 @@ function ActiveJourneyView({ journey }: { journey: ActiveJourney }) {
 
       <div className="grid items-start gap-6 lg:grid-cols-[22rem_minmax(0,1fr)]">
         <aside className="flex flex-col gap-4 lg:sticky lg:top-10">
+          <div className="rounded-xl border bg-card p-5">
+            <JourneyProgress {...progress} />
+          </div>
+
+          <section
+            aria-labelledby="total-xp-title"
+            className="flex flex-col gap-1 rounded-xl border bg-card p-5"
+          >
+            <h2
+              id="total-xp-title"
+              className="font-medium text-muted-foreground text-xs uppercase tracking-wider"
+            >
+              XP total
+            </h2>
+            <XpAmount
+              value={totalXp}
+              className="font-heading text-3xl tracking-tight"
+            />
+          </section>
+
           <section
             aria-labelledby="journey-summary-title"
             className="flex flex-col gap-2 rounded-xl border bg-card p-5"
@@ -108,14 +154,7 @@ function ActiveJourneyView({ journey }: { journey: ActiveJourney }) {
             <p className="font-semibold tabular-nums">
               {formatCount(phases.length, "fase", "fases")} ·{" "}
               {formatCount(modules.length, "módulo", "módulos")} ·{" "}
-              {formatCount(totalLessons, "aula", "aulas")}
-            </p>
-            <p className="text-muted-foreground text-sm tabular-nums">
-              {formatStudyTime(totalMinutes)} de vídeo com duração conhecida
-            </p>
-            <p className="mt-2 text-muted-foreground text-sm">
-              Progresso, XP, nível e constância aparecem aqui quando você puder
-              concluir aulas.
+              {formatCount(progress.totalLessons, "aula", "aulas")}
             </p>
           </section>
         </aside>
@@ -124,7 +163,14 @@ function ActiveJourneyView({ journey }: { journey: ActiveJourney }) {
           <h2 id="phases-title" className="font-semibold text-lg">
             Fases
           </h2>
-          <PhaseList phases={phases} />
+          <PhaseList
+            phases={phases}
+            completion={{
+              today,
+              yesterday: addDays(today, -1),
+              action: completeLessonFromJourney,
+            }}
+          />
         </section>
       </div>
     </>

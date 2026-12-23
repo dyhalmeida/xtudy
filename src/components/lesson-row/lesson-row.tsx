@@ -1,6 +1,10 @@
 import { cn } from "cn";
 import { CircleCheckIcon, CircleIcon, ExternalLinkIcon } from "lucide-react";
-import type { IJourneyLesson } from "@/components/phase-list/journey.types";
+import { CompleteLessonDialog } from "@/components/complete-lesson-dialog/complete-lesson-dialog";
+import type {
+  IJourneyLesson,
+  ILessonCompletion,
+} from "@/components/phase-list/journey.types";
 import { XpAmount } from "@/components/xp-amount/xp-amount";
 import { formatShortDay } from "@/lib/calendar-day";
 import { formatStudyTime } from "@/lib/format-study-time";
@@ -9,13 +13,15 @@ import { LESSON_TYPE_LABEL } from "@/lib/lesson-type-label";
 
 export interface ILessonRowProps {
   lesson: IJourneyLesson;
+  /** Lets the Learner complete the Lesson. Without it the control is inert. */
+  completion?: ILessonCompletion;
 }
 
 /**
  * The completion control and the link to the original platform are separate
  * targets, so opening a Lesson never completes it by accident.
  */
-export function LessonRow({ lesson }: ILessonRowProps) {
+export function LessonRow({ lesson, completion }: ILessonRowProps) {
   const isCompleted = lesson.completedOn !== null;
   const duration =
     lesson.type === "video" && lesson.durationMinutes !== null
@@ -28,7 +34,12 @@ export function LessonRow({ lesson }: ILessonRowProps) {
         <span className="flex size-11 shrink-0 items-center justify-center text-accent-foreground">
           <CircleCheckIcon aria-hidden="true" className="size-6" />
         </span>
-      ) : lesson.xp === null ? null : (
+      ) : lesson.xp === null ? null : completion ? (
+        <CompleteLessonDialog
+          lesson={{ id: lesson.id, title: lesson.title, xp: lesson.xp }}
+          completion={completion}
+        />
+      ) : (
         <button
           type="button"
           aria-label={`Concluir ${lesson.title}`}

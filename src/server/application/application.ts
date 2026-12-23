@@ -1,4 +1,9 @@
 import type { Database } from "@/server/db/client";
+import {
+  completeLesson,
+  type LessonCompletionInput,
+  type LessonCompletionResult,
+} from "./complete-lesson";
 import type { CourseMapInput } from "./course-map-input";
 import {
   createDefaultJourney,
@@ -54,6 +59,7 @@ import {
   listJourneys,
   readJourney,
 } from "./read-journeys";
+import { type LearnerXp, readXp } from "./read-xp";
 
 /**
  * The application layer: every system operation the app offers. Each one
@@ -158,6 +164,12 @@ export type Application = {
     now: Date,
     input: { journeyId: string; moduleId: string },
   ) => Promise<RemoveModuleResult>;
+  completeLesson: (
+    learner: Learner,
+    now: Date,
+    input: LessonCompletionInput,
+  ) => Promise<LessonCompletionResult>;
+  readXp: (learner: Learner, now: Date) => Promise<LearnerXp>;
 };
 
 export function createApplication(db: Database): Application {
@@ -192,5 +204,8 @@ export function createApplication(db: Database): Application {
     moveModule: (learner, now, input) => moveModule(db, learner, now, input),
     removeModule: (learner, now, input) =>
       removeModule(db, learner, now, input),
+    completeLesson: (learner, now, input) =>
+      completeLesson(db, learner, now, input),
+    readXp: (learner, now) => readXp(db, learner, now),
   };
 }

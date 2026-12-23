@@ -7,13 +7,26 @@ import {
 } from "@/components/app-nav/app-nav";
 import { XpAmount } from "@/components/xp-amount/xp-amount";
 
+import { readLearnerXp } from "./learner-xp";
+
 const NAV_ITEMS: IAppNavItem[] = [
   { href: "/", label: "Jornada", icon: "journey" },
   { href: "/catalogo", label: "Catálogo", icon: "catalog", matchNested: true },
 ];
 
-// No operation awards XP yet, so every Learner's XP Balance is still zero.
-const XP_BALANCE = 0;
+/** The XP Balance, streamed in so that nothing around it waits for the read. */
+function XpBalance() {
+  return (
+    <Suspense fallback={<XpBalancePlaceholder />}>
+      <LearnerXpBalance />
+    </Suspense>
+  );
+}
+
+async function LearnerXpBalance() {
+  const { xpBalance } = await readLearnerXp();
+  return <XpAmount value={xpBalance} />;
+}
 
 /** The app shell around every private page. */
 export default function PrivateLayout({ children }: LayoutProps<"/">) {
@@ -24,12 +37,12 @@ export default function PrivateLayout({ children }: LayoutProps<"/">) {
         fallback={
           <AppNavView
             items={NAV_ITEMS}
-            xpBalance={XP_BALANCE}
+            xpBalance={<XpBalancePlaceholder />}
             pathname={null}
           />
         }
       >
-        <AppNav items={NAV_ITEMS} xpBalance={XP_BALANCE} />
+        <AppNav items={NAV_ITEMS} xpBalance={<XpBalance />} />
       </Suspense>
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -39,7 +52,7 @@ export default function PrivateLayout({ children }: LayoutProps<"/">) {
           </p>
           <p className="flex items-center gap-1.5 text-sm">
             <span className="text-muted-foreground">Saldo</span>
-            <XpAmount value={XP_BALANCE} />
+            <XpBalance />
           </p>
         </header>
 
@@ -49,4 +62,8 @@ export default function PrivateLayout({ children }: LayoutProps<"/">) {
       </div>
     </div>
   );
+}
+
+function XpBalancePlaceholder() {
+  return <span className="text-muted-foreground">… XP</span>;
 }

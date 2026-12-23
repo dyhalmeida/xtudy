@@ -32,10 +32,37 @@ export interface IJourneyModule {
    */
   collapsed?: {
     lessonCount: number;
+    completedLessons: number;
     totalMinutes: number;
+    /** Video time of the completed Lessons. */
+    completedMinutes: number;
     /** Page that lists the Module's Lessons. */
     href: string;
   };
+}
+
+/** The answer to a request to complete a Lesson. */
+export type TLessonCompletionState =
+  | { status: "idle" }
+  | { status: "completed" }
+  /** The day changed since the page loaded. */
+  | { status: "day_not_allowed" }
+  | { status: "lesson_not_found" }
+  | { status: "failed" };
+
+/**
+ * What the completion control needs: the two days a Lesson can be completed
+ * for, and the action that completes it from a form with `lessonId` and
+ * `studyDay`.
+ */
+export interface ILessonCompletion {
+  /** `YYYY-MM-DD` in São Paulo. */
+  today: string;
+  yesterday: string;
+  action: (
+    state: TLessonCompletionState,
+    formData: FormData,
+  ) => Promise<TLessonCompletionState>;
 }
 
 export type TPhaseStatus = "done" | "current" | "upcoming";

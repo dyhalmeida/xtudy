@@ -9,19 +9,22 @@ import type {
   IJourneyLesson,
   IJourneyModule,
   IJourneyPhase,
+  ILessonCompletion,
 } from "./journey.types";
 import { moduleProgress, modulesProgress } from "./lesson-progress";
 
 export interface IPhaseListProps {
   phases: IJourneyPhase[];
+  /** Lets the Learner complete the listed Lessons. */
+  completion?: ILessonCompletion;
 }
 
-export function PhaseList({ phases }: IPhaseListProps) {
+export function PhaseList({ phases, completion }: IPhaseListProps) {
   return (
     <ol className="flex flex-col gap-3">
       {phases.map((phase, index) => (
         <li key={phase.id}>
-          <PhaseCard phase={phase} number={index + 1} />
+          <PhaseCard phase={phase} number={index + 1} completion={completion} />
         </li>
       ))}
     </ol>
@@ -31,9 +34,11 @@ export function PhaseList({ phases }: IPhaseListProps) {
 function PhaseCard({
   phase,
   number,
+  completion,
 }: {
   phase: IJourneyPhase;
   number: number;
+  completion: ILessonCompletion | undefined;
 }) {
   const progress = modulesProgress(phase.modules);
   const isCurrent = phase.status === "current";
@@ -104,14 +109,24 @@ function PhaseCard({
 
       <div className="flex flex-col gap-6 border-t px-4 pt-4 pb-2">
         {phase.modules.map((module) => (
-          <ModuleBlock key={module.id} module={module} />
+          <ModuleBlock
+            key={module.id}
+            module={module}
+            completion={completion}
+          />
         ))}
       </div>
     </details>
   );
 }
 
-function ModuleBlock({ module }: { module: IJourneyModule }) {
+function ModuleBlock({
+  module,
+  completion,
+}: {
+  module: IJourneyModule;
+  completion: ILessonCompletion | undefined;
+}) {
   const progress = moduleProgress(module);
   const groups = groupLessons(module.lessons);
 
@@ -149,7 +164,11 @@ function ModuleBlock({ module }: { module: IJourneyModule }) {
           ) : null}
           <ul className="divide-y">
             {group.lessons.map((lesson) => (
-              <LessonRow key={lesson.id} lesson={lesson} />
+              <LessonRow
+                key={lesson.id}
+                lesson={lesson}
+                completion={completion}
+              />
             ))}
           </ul>
         </div>

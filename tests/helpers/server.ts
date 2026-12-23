@@ -29,7 +29,10 @@ export type StartServerOptions = {
 };
 
 // The server's configuration comes only from `options.env`, never from the
-// shell that runs the tests.
+// shell that runs the tests nor from a developer's `.env.local`. Next.js
+// loads `.env*` files only for variables that are not set yet, so every
+// configuration variable is passed explicitly, empty when the test does not
+// give it, and the app treats an empty value as missing.
 const CONFIG_VARIABLES = [
   "DATABASE_URL",
   "BETTER_AUTH_SECRET",
@@ -40,10 +43,10 @@ const CONFIG_VARIABLES = [
 ];
 
 function serverEnv(extra: ServerEnv): NodeJS.ProcessEnv {
-  const env: NodeJS.ProcessEnv = { ...process.env };
-  for (const name of CONFIG_VARIABLES) delete env[name];
+  const env: NodeJS.ProcessEnv = { ...process.env, ...extra };
+  for (const name of CONFIG_VARIABLES) env[name] = extra[name] ?? "";
   // Vitest sets NODE_ENV to "test", which the child would inherit.
-  return { ...env, ...extra, NODE_ENV: "production" };
+  return { ...env, NODE_ENV: "production" };
 }
 
 async function getAvailablePort(): Promise<number> {

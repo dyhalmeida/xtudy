@@ -1,6 +1,8 @@
 import { sql } from "drizzle-orm";
 import {
   boolean,
+  check,
+  date,
   foreignKey,
   index,
   integer,
@@ -253,5 +255,44 @@ export const phaseModule = pgTable(
     uniqueIndex().on(table.journeyId, table.moduleId),
     index().on(table.phaseId, table.position),
     index().on(table.moduleId),
+  ],
+);
+
+// Progress. A Lesson Completion belongs to the Learner and the Lesson, never
+// to a Journey, so it counts once across all of them. Its XP and Study Time
+// are fixed when it is made, so a later change to the Lesson's duration
+// leaves them alone.
+
+export const lessonCompletion = pgTable(
+  "lesson_completion",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    learnerId: text()
+      .notNull()
+      .references(() => learner.id, { onDelete: "cascade" }),
+    /**
+     * `no action`, so deleting a completed Lesson, or a Course holding one,
+     * fails instead of taking the completion and its XP along. The check runs
+     * at the end of the statement, after cascades, so deleting the Learner
+     * still removes everything they own.
+     */
+    lessonId: uuid()
+      .notNull()
+      .references(() => lesson.id, { onDelete: "no action" }),
+    /** The calendar day in São Paulo the completion counts for. */
+    studyDay: date({ mode: "string" }).notNull(),
+    xp: integer().notNull(),
+    studyTimeSeconds: integer().notNull(),
+    completedAt: timestamp({ withTimezone: true }).notNull(),
+  },
+  (table) => [
+    // A Lesson is completed once, however many Journeys hold it.
+    uniqueIndex().on(table.lessonId),
+    index().on(table.learnerId, table.studyDay),
+    check("lesson_completion_xp_positive", sql`${table.xp} >= 1`),
+    check(
+      "lesson_completion_study_time_not_negative",
+      sql`${table.studyTimeSeconds} >= 0`,
+    ),
   ],
 );

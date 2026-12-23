@@ -114,7 +114,9 @@ describe("PhaseList", () => {
             lessons: [],
             collapsed: {
               lessonCount: 12,
+              completedLessons: 3,
               totalMinutes: 75,
+              completedMinutes: 20,
               href: "/catalogo/cursos/c/modulos/m",
             },
           },
@@ -125,7 +127,7 @@ describe("PhaseList", () => {
     render(<PhaseList phases={phases} />);
 
     const phase = screen.getByRole("group", { name: /Fase 1/ });
-    expect(phase).toHaveTextContent("0 de 12 aulas · 1h15");
+    expect(phase).toHaveTextContent("3 de 12 aulas · 20 min de 1h15");
     expect(
       within(phase).getByRole("link", { name: /Ver as aulas do módulo/ }),
     ).toHaveAttribute("href", "/catalogo/cursos/c/modulos/m");
