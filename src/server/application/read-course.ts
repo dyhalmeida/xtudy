@@ -101,17 +101,25 @@ export async function readCourse(
     modulesBySection.set(sectionId, list);
   }
   // A re-import from a map without sections can leave Modules outside the
-  // sections that remain, so they get the implicit section of their own.
+  // sections that remain: they form an implicit section of their own, placed
+  // in Course order by its first Module.
+  const sectionGroups: CourseOutlineSection[] = sections.map((section) => ({
+    ...section,
+    modules: modulesBySection.get(section.id) ?? [],
+  }));
   const withoutSection = modulesBySection.get(null) ?? [];
-  const outlineSections: CourseOutlineSection[] = [
-    ...(sections.length === 0 || withoutSection.length > 0
-      ? [{ id: null, title: null, modules: withoutSection }]
-      : []),
-    ...sections.map((section) => ({
-      ...section,
-      modules: modulesBySection.get(section.id) ?? [],
-    })),
-  ];
+  const outlineSections = [...sectionGroups];
+  if (sections.length === 0 || withoutSection.length > 0) {
+    const first = withoutSection[0]?.number ?? 0;
+    const after = sectionGroups.findIndex(
+      (group) => (group.modules[0]?.number ?? Number.POSITIVE_INFINITY) > first,
+    );
+    outlineSections.splice(after === -1 ? sectionGroups.length : after, 0, {
+      id: null,
+      title: null,
+      modules: withoutSection,
+    });
+  }
 
   let lessons = 0;
   let videoDurationSeconds = 0;

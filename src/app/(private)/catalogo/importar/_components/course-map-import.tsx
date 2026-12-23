@@ -29,6 +29,7 @@ import { COURSE_MAP_FIELD, MAX_COURSE_MAP_BYTES } from "../course-map-file";
 type TImportState =
   | { status: "idle" }
   | { status: "failed" }
+  | { status: "preview_outdated" }
   | TCourseMapRefusal
   | {
       status: "imported";
@@ -100,7 +101,10 @@ export function CourseMapImport() {
 
     startTransition(async () => {
       try {
-        const result = await importCourseMapFile(formDataOf(file));
+        const result = await importCourseMapFile(
+          formDataOf(file),
+          state.status === "ready" ? "new_course" : "update",
+        );
         if (result.status === "imported") {
           setState({ status: "imported", courseId: result.courseId, title });
           return;
@@ -143,7 +147,7 @@ export function CourseMapImport() {
     startTransition(async () => {
       try {
         const result = await addNewModulesToJourney(
-          updated.update.course.title,
+          updated.update.courseId,
           updated.newModules.map((module) => module.id),
         );
         setState({ ...updated, offer: result.status });
@@ -474,6 +478,12 @@ function ImportStateView({ state }: { state: TImportState }) {
       return (
         <Refusal title="Algo deu errado">
           Não foi possível concluir agora. Tente de novo em instantes.
+        </Refusal>
+      );
+    case "preview_outdated":
+      return (
+        <Refusal title="O catálogo mudou desde a pré-visualização">
+          Nada foi salvo. Escolha o arquivo de novo para ver o que muda agora.
         </Refusal>
       );
     case "invalid":

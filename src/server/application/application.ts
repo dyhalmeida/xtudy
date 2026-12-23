@@ -15,6 +15,7 @@ import {
   type DefaultJourneyResult,
 } from "./create-default-journey";
 import {
+  type CourseMapImportInput,
   type CourseMapImportResult,
   importCourseMap,
 } from "./import-course-map";
@@ -48,7 +49,7 @@ export type Application = {
   importCourseMap: (
     learner: Learner,
     now: Date,
-    input: CourseMapInput,
+    input: CourseMapImportInput,
   ) => Promise<CourseMapImportResult>;
   readCatalog: (learner: Learner, now: Date) => Promise<CatalogCourse[]>;
   readCourse: (

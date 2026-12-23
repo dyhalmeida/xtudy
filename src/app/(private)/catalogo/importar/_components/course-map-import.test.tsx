@@ -266,6 +266,10 @@ describe("CourseMapImport for a Course already in the Catalog", () => {
     fireEvent.click(confirm);
 
     expect(await screen.findByText("Curso atualizado")).toBeInTheDocument();
+    expect(actions.importCourseMapFile).toHaveBeenCalledExactlyOnceWith(
+      expect.any(FormData),
+      "update",
+    );
     expect(screen.getByText("1 módulo novo")).toBeInTheDocument();
     expect(actions.addNewModulesToJourney).not.toHaveBeenCalled();
 
@@ -279,7 +283,7 @@ describe("CourseMapImport for a Course already in the Catalog", () => {
       await screen.findByText(/Adicionados numa fase nova/),
     ).toBeInTheDocument();
     expect(actions.addNewModulesToJourney).toHaveBeenCalledExactlyOnceWith(
-      "Curso Fictício de Astronomia de Bolso",
+      "course-1",
       ["module-moon"],
     );
   });

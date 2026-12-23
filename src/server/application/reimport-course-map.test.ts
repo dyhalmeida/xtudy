@@ -651,6 +651,44 @@ describe("re-importing a Course already in the Catalog", () => {
     ]);
   });
 
+  it("lists an archived Module that stays in its section in Course order, ahead of Modules without one", async () => {
+    const learner = await registerLearner(connection.db);
+    const { courseId, ids } = await importMap(learner);
+    await complete(learner, ids, ["Boas-vindas"]);
+
+    const map = fictionalCourseMap();
+    map.sections = undefined;
+    map.modules = map.modules.filter((item) => item.sourceId !== "mod-sky");
+    await reimport(learner, map);
+
+    expect(
+      (await outlineOf(learner, courseId)).map((module) => module.module),
+    ).toEqual([
+      "Fundamentos › Olhando para o céu (arquivado)",
+      "- › Ferramentas do observador",
+      "- › Primeira noite de observação",
+    ]);
+  });
+
+  it("refuses to confirm what the Learner did not preview", async () => {
+    const learner = await registerLearner(connection.db);
+    const content = JSON.stringify(fictionalCourseMap());
+
+    const asUpdate = await app.importCourseMap(learner, now, {
+      content,
+      previewed: "update",
+    });
+    await importMap(learner);
+    const asNew = await app.importCourseMap(learner, now, {
+      content,
+      previewed: "new_course",
+    });
+
+    expect(asUpdate).toEqual({ status: "preview_outdated" });
+    expect(asNew).toEqual({ status: "preview_outdated" });
+    expect(await app.readCatalog(learner, now)).toHaveLength(1);
+  });
+
   it("re-imports the 1,440-Lesson map with a few changes in reasonable time", async () => {
     const learner = await registerLearner(connection.db);
     const original = generateCourseMap({ sourceId: "large-reimport" });

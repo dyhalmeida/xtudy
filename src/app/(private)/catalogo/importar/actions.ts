@@ -37,6 +37,8 @@ export type TPreviewResponse =
 
 export type TImportResponse =
   | { status: "imported"; courseId: string }
+  /** The Catalog changed since the preview: nothing was saved. */
+  | { status: "preview_outdated" }
   | {
       status: "updated";
       update: TCourseChangesData;
@@ -72,15 +74,17 @@ export async function startJourneyFromCourse(
  * at its end. Nothing else in the Journey changes.
  */
 export async function addNewModulesToJourney(
-  courseTitle: string,
+  courseId: string,
   moduleIds: string[],
 ): Promise<TAddNewModulesResponse> {
   const { learner, application } = await requireSignedIn();
-  const result = await application.addModulesToActiveJourney(
-    learner,
-    new Date(),
-    { moduleIds, phaseTitle: `Novidades de ${courseTitle}` },
-  );
+  const now = new Date();
+  const found = await application.readCourse(learner, now, { courseId });
+  if (!found) return { status: "nothing_to_add" };
+  const result = await application.addModulesToActiveJourney(learner, now, {
+    moduleIds,
+    phaseTitle: `Novidades de ${found.title}`,
+  });
   return { status: result.status };
 }
 
@@ -103,9 +107,14 @@ export async function previewCourseMapFile(
   return trimRefusal(result);
 }
 
-/** Imports an uploaded Course Map, validating it again on the server. */
+/**
+ * Imports an uploaded Course Map, validating it again on the server. A
+ * Course already in the Catalog is re-imported. `previewed` says which of the
+ * two the Learner reviewed, so the other is never applied unseen.
+ */
 export async function importCourseMapFile(
   formData: FormData,
+  previewed: "new_course" | "update",
 ): Promise<TImportResponse> {
   const { learner, application } = await requireSignedIn();
   const file = await readCourseMapFile(formData);
@@ -113,15 +122,18 @@ export async function importCourseMapFile(
   const result: CourseMapImportResult = await application.importCourseMap(
     learner,
     new Date(),
-    { content: file.content },
+    { content: file.content, previewed },
   );
-  if (result.status === "imported") return result;
+  if (result.status === "imported" || result.status === "preview_outdated") {
+    return result;
+  }
   if (result.status === "updated") {
     return {
       status: "updated",
       update: trimChanges({
         courseId: result.courseId,
-        title: result.changes.course.title,
+        title:
+          result.changes.course.previousTitle ?? result.changes.course.title,
         changes: result.changes,
       }),
       newModules: result.newModules,
