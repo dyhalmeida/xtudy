@@ -1,6 +1,21 @@
 import type { Database } from "@/server/db/client";
+import type { CourseMapInput } from "./course-map-input";
+import {
+  type CourseMapImportResult,
+  importCourseMap,
+} from "./import-course-map";
 import type { Learner } from "./learner";
+import {
+  type CourseMapPreviewResult,
+  previewCourseMap,
+} from "./preview-course-map";
 import { type Profile, readProfile } from "./profile";
+import { type CatalogCourse, readCatalog } from "./read-catalog";
+import { type CourseOutline, readCourse } from "./read-course";
+import {
+  type CourseModuleDetail,
+  readCourseModule,
+} from "./read-course-module";
 
 /**
  * The application layer: every system operation the app offers. Each one
@@ -9,10 +24,39 @@ import { type Profile, readProfile } from "./profile";
  */
 export type Application = {
   readProfile: (learner: Learner, now: Date) => Promise<Profile>;
+  previewCourseMap: (
+    learner: Learner,
+    now: Date,
+    input: CourseMapInput,
+  ) => Promise<CourseMapPreviewResult>;
+  importCourseMap: (
+    learner: Learner,
+    now: Date,
+    input: CourseMapInput,
+  ) => Promise<CourseMapImportResult>;
+  readCatalog: (learner: Learner, now: Date) => Promise<CatalogCourse[]>;
+  readCourse: (
+    learner: Learner,
+    now: Date,
+    input: { courseId: string },
+  ) => Promise<CourseOutline | null>;
+  readCourseModule: (
+    learner: Learner,
+    now: Date,
+    input: { courseId: string; moduleId: string },
+  ) => Promise<CourseModuleDetail | null>;
 };
 
 export function createApplication(db: Database): Application {
   return {
     readProfile: (learner, now) => readProfile(db, learner, now),
+    previewCourseMap: (learner, now, input) =>
+      previewCourseMap(db, learner, now, input),
+    importCourseMap: (learner, now, input) =>
+      importCourseMap(db, learner, now, input),
+    readCatalog: (learner, now) => readCatalog(db, learner, now),
+    readCourse: (learner, now, input) => readCourse(db, learner, now, input),
+    readCourseModule: (learner, now, input) =>
+      readCourseModule(db, learner, now, input),
   };
 }

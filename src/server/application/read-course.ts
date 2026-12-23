@@ -1,0 +1,120 @@
+import { and, asc, eq, sql } from "drizzle-orm";
+import type { Database } from "@/server/db/client";
+import {
+  course,
+  courseModule,
+  courseSection,
+  lesson,
+} from "@/server/db/schema";
+import { isCatalogId } from "./catalog-ids";
+import type { Learner } from "./learner";
+
+export type CourseOutlineModule = {
+  id: string;
+  title: string;
+  /** Position of the Module in the Course, from 1. */
+  number: number;
+  lessons: number;
+  /** Sum of the known video durations, in seconds. */
+  videoDurationSeconds: number;
+  videosWithoutDuration: number;
+};
+
+export type CourseOutlineSection = {
+  /** Null for the single implicit section of a Course without sections. */
+  id: string | null;
+  title: string | null;
+  modules: CourseOutlineModule[];
+};
+
+/**
+ * A Course by section and Module, with totals but no Lessons: those load one
+ * Module at a time, so a Course with thousands of Lessons stays light.
+ */
+export type CourseOutline = {
+  id: string;
+  title: string;
+  url: string;
+  host: string;
+  modules: number;
+  lessons: number;
+  videoDurationSeconds: number;
+  sections: CourseOutlineSection[];
+};
+
+/** A Course of the Learner's Catalog, or null when they have no such Course. */
+export async function readCourse(
+  db: Database,
+  learner: Learner,
+  _now: Date,
+  input: { courseId: string },
+): Promise<CourseOutline | null> {
+  if (!isCatalogId(input.courseId)) return null;
+
+  const [found] = await db
+    .select({ id: course.id, title: course.title, url: course.url })
+    .from(course)
+    .where(
+      and(eq(course.id, input.courseId), eq(course.learnerId, learner.id)),
+    );
+  if (!found) return null;
+
+  const [sections, modules] = await Promise.all([
+    db
+      .select({ id: courseSection.id, title: courseSection.title })
+      .from(courseSection)
+      .where(eq(courseSection.courseId, found.id))
+      .orderBy(asc(courseSection.position)),
+    db
+      .select({
+        id: courseModule.id,
+        title: courseModule.title,
+        sectionId: courseModule.sectionId,
+        position: courseModule.position,
+        lessons: sql<number>`count(${lesson.id})::int`,
+        videoDurationSeconds: sql<number>`coalesce(sum(${lesson.durationSeconds}), 0)::int`,
+        videosWithoutDuration: sql<number>`(count(*) filter (where ${lesson.type} = 'video' and ${lesson.durationSeconds} is null))::int`,
+      })
+      .from(courseModule)
+      .leftJoin(lesson, eq(lesson.moduleId, courseModule.id))
+      .where(eq(courseModule.courseId, found.id))
+      .groupBy(courseModule.id)
+      .orderBy(asc(courseModule.position)),
+  ]);
+
+  const outlineModules = modules.map(({ sectionId, position, ...row }) => ({
+    sectionId,
+    module: { ...row, number: position + 1 },
+  }));
+  const outlineSections: CourseOutlineSection[] =
+    sections.length === 0
+      ? [
+          {
+            id: null,
+            title: null,
+            modules: outlineModules.map((item) => item.module),
+          },
+        ]
+      : sections.map((section) => ({
+          ...section,
+          modules: outlineModules
+            .filter((item) => item.sectionId === section.id)
+            .map((item) => item.module),
+        }));
+
+  let lessons = 0;
+  let videoDurationSeconds = 0;
+  for (const row of modules) {
+    lessons += row.lessons;
+    videoDurationSeconds += row.videoDurationSeconds;
+  }
+
+  return {
+    ...found,
+    host: new URL(found.url).host,
+    modules: modules.length,
+    lessons,
+    videoDurationSeconds,
+    sections: outlineSections,
+  };
+}
