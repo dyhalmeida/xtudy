@@ -157,6 +157,9 @@ function describeProblem(issue: CourseMapIssue, input: unknown): string {
     case "custom":
       return "O link não pode conter usuário ou senha.";
 
+    case "nul_character":
+      return "O texto contém um caractere nulo (\\u0000), que não pode ser salvo.";
+
     case "duplicate_id":
       if (issue.path.includes("moduleIds")) {
         return `O módulo “${String(value)}” aparece em mais de uma seção ou mais de uma vez na mesma seção.`;

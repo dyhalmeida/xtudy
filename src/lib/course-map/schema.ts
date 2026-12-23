@@ -23,11 +23,18 @@ export const COURSE_MAP_SCHEMA_VERSION = 1;
 /** A video longer than this is taken as a mistake. Keeps sums within 32 bits. */
 export const MAX_VIDEO_DURATION_SECONDS = 24 * 60 * 60;
 
-const sourceId = z.string().trim().min(1);
-const title = z.string().trim().min(1);
+/** PostgreSQL text cannot hold NUL, so a map with one could never be saved. */
+const withoutNul = (value: string): boolean => !value.includes("\u0000");
+const NUL_REFUSAL = {
+  message: "Text must not contain a NUL character",
+  params: { rule: "nul_character" },
+};
+
+const sourceId = z.string().trim().min(1).refine(withoutNul, NUL_REFUSAL);
+const title = z.string().trim().min(1).refine(withoutNul, NUL_REFUSAL);
 const url = z
   .url({ protocol: /^https$/ })
-
+  .refine(withoutNul, NUL_REFUSAL)
   .refine((value) => {
     if (!URL.canParse(value)) {
       return true; // Already reported by z.url().
@@ -89,6 +96,7 @@ const COURSE_MAP_RULE_CODES = [
   "foreign_host",
   "unknown_module",
   "module_without_section",
+  "nul_character",
 ] as const;
 
 export type CourseMapRuleCode = (typeof COURSE_MAP_RULE_CODES)[number];
