@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import {
   boolean,
   index,
@@ -175,6 +176,71 @@ export const lesson = pgTable(
   },
   (table) => [
     uniqueIndex().on(table.courseId, table.sourceId),
+    index().on(table.moduleId),
+  ],
+);
+
+// Journeys (ADR 0002). A Journey is the Learner's own plan over Catalog data:
+// Phases hold whole Modules by id, so a later ticket can mix Modules from
+// several Courses and reorder them, and progress can be counted per Module,
+// Phase and Journey by joining down to Lessons.
+
+export const journey = pgTable(
+  "journey",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    learnerId: text()
+      .notNull()
+      .references(() => learner.id, { onDelete: "cascade" }),
+    title: text().notNull(),
+    /** The Active Journey. See the migration for how "exactly one" is held. */
+    active: boolean().notNull().default(false),
+    ...timestamps,
+  },
+  (table) => [
+    index().on(table.learnerId),
+    // At most one Active Journey per Learner. The migration adds a deferred
+    // trigger so that a Learner with Journeys always has one.
+    uniqueIndex("journey_one_active_per_learner")
+      .on(table.learnerId)
+      .where(sql`${table.active}`),
+  ],
+);
+
+export const phase = pgTable(
+  "phase",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    journeyId: uuid()
+      .notNull()
+      .references(() => journey.id, { onDelete: "cascade" }),
+    title: text().notNull(),
+    /** Order of the Phase in the Journey, from 0. */
+    position: integer().notNull(),
+  },
+  (table) => [index().on(table.journeyId, table.position)],
+);
+
+export const phaseModule = pgTable(
+  "phase_module",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    phaseId: uuid()
+      .notNull()
+      .references(() => phase.id, { onDelete: "cascade" }),
+    /** Repeated from the Phase so a Module can appear once per Journey. */
+    journeyId: uuid()
+      .notNull()
+      .references(() => journey.id, { onDelete: "cascade" }),
+    moduleId: uuid()
+      .notNull()
+      .references(() => courseModule.id, { onDelete: "cascade" }),
+    /** Order of the Module inside its Phase, from 0. */
+    position: integer().notNull(),
+  },
+  (table) => [
+    uniqueIndex().on(table.journeyId, table.moduleId),
+    index().on(table.phaseId, table.position),
     index().on(table.moduleId),
   ],
 );

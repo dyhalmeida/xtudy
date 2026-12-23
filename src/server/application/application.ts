@@ -1,6 +1,10 @@
 import type { Database } from "@/server/db/client";
 import type { CourseMapInput } from "./course-map-input";
 import {
+  createDefaultJourney,
+  type DefaultJourneyResult,
+} from "./create-default-journey";
+import {
   type CourseMapImportResult,
   importCourseMap,
 } from "./import-course-map";
@@ -10,6 +14,7 @@ import {
   previewCourseMap,
 } from "./preview-course-map";
 import { type Profile, readProfile } from "./profile";
+import { type ActiveJourney, readActiveJourney } from "./read-active-journey";
 import { type CatalogCourse, readCatalog } from "./read-catalog";
 import { type CourseOutline, readCourse } from "./read-course";
 import {
@@ -45,6 +50,15 @@ export type Application = {
     now: Date,
     input: { courseId: string; moduleId: string },
   ) => Promise<CourseModuleDetail | null>;
+  createDefaultJourney: (
+    learner: Learner,
+    now: Date,
+    input: { courseId: string },
+  ) => Promise<DefaultJourneyResult>;
+  readActiveJourney: (
+    learner: Learner,
+    now: Date,
+  ) => Promise<ActiveJourney | null>;
 };
 
 export function createApplication(db: Database): Application {
@@ -58,5 +72,8 @@ export function createApplication(db: Database): Application {
     readCourse: (learner, now, input) => readCourse(db, learner, now, input),
     readCourseModule: (learner, now, input) =>
       readCourseModule(db, learner, now, input),
+    createDefaultJourney: (learner, now, input) =>
+      createDefaultJourney(db, learner, now, input),
+    readActiveJourney: (learner, now) => readActiveJourney(db, learner, now),
   };
 }
