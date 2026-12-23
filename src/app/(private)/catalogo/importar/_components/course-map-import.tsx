@@ -12,22 +12,21 @@ import {
 } from "react";
 import { Button } from "@/components/ui/button";
 import { formatCount } from "@/lib/format-count";
-import type { CourseMapImportResult } from "@/server/application/import-course-map";
-import type { CourseMapPreviewResult } from "@/server/application/preview-course-map";
 
 import { CourseMapPreview } from "../../_components/course-map-preview";
-import { importCourseMapFile, previewCourseMapFile } from "../actions";
+import {
+  importCourseMapFile,
+  previewCourseMapFile,
+  type TCourseMapRefusal,
+  type TPreviewResponse,
+} from "../actions";
 import { COURSE_MAP_FIELD, MAX_COURSE_MAP_BYTES } from "../course-map-file";
-
-const LISTED_PROBLEMS = 50;
 
 type TImportState =
   | { status: "idle" }
-  | { status: "too_big" }
   | { status: "failed" }
-  | Exclude<CourseMapPreviewResult, { status: "ready" }>
-  | Exclude<CourseMapImportResult, { status: "imported" }>
-  | (Extract<CourseMapPreviewResult, { status: "ready" }> & { file: File });
+  | TCourseMapRefusal
+  | (Extract<TPreviewResponse, { status: "ready" }> & { file: File });
 
 /**
  * Two steps: choosing a file previews it, and confirming imports it. The
@@ -193,11 +192,11 @@ function ImportStateView({ state }: { state: TImportState }) {
     case "invalid":
       return (
         <Refusal
-          title={`O mapa do curso tem ${formatCount(state.problems.length, "problema", "problemas")}`}
+          title={`O mapa do curso tem ${formatCount(state.problemCount, "problema", "problemas")}`}
         >
           <span>Corrija o arquivo e escolha-o de novo. Nada foi salvo.</span>
           <ul className="mt-3 flex flex-col gap-2">
-            {state.problems.slice(0, LISTED_PROBLEMS).map((item, index) => (
+            {state.problems.map((item, index) => (
               // biome-ignore lint/suspicious/noArrayIndexKey: static list, entries may repeat
               <li key={index} className="flex flex-col">
                 <span className="font-medium text-foreground">
@@ -207,11 +206,11 @@ function ImportStateView({ state }: { state: TImportState }) {
               </li>
             ))}
           </ul>
-          {state.problems.length > LISTED_PROBLEMS ? (
+          {state.problemCount > state.problems.length ? (
             <p className="mt-2">
               e mais{" "}
               {formatCount(
-                state.problems.length - LISTED_PROBLEMS,
+                state.problemCount - state.problems.length,
                 "problema",
                 "problemas",
               )}

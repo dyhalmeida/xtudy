@@ -7,18 +7,26 @@ import type { CoursePreview } from "@/server/application/preview-course-map";
 import { describeTotals } from "./describe-totals";
 import { formatLessonTypeCounts } from "./lesson-type-count";
 
+/**
+ * A preview as sent to the browser: the list of videos without a duration is
+ * cut to what the screen shows, with the full count beside it.
+ */
+export type TCourseMapPreviewData = CoursePreview & {
+  videosWithoutDurationCount: number;
+};
+
 export interface ICourseMapPreviewProps {
-  preview: CoursePreview;
+  preview: TCourseMapPreviewData;
 }
 
 /** Sections open by default only while the structure stays short. */
 const OPEN_ALL_UP_TO_MODULES = 20;
-const LISTED_VIDEOS_WITHOUT_DURATION = 20;
 
 /** What importing a Course Map would add to the Catalog. */
 export function CourseMapPreview({ preview }: ICourseMapPreviewProps) {
   const openAll = preview.modules <= OPEN_ALL_UP_TO_MODULES;
   const missing = preview.videosWithoutDuration;
+  const missingCount = preview.videosWithoutDurationCount;
 
   return (
     <section
@@ -52,7 +60,7 @@ export function CourseMapPreview({ preview }: ICourseMapPreviewProps) {
         {formatLessonTypeCounts(preview.lessonsByType)}
       </p>
 
-      {missing.length > 0 ? (
+      {missingCount > 0 ? (
         <div
           role="note"
           className="flex flex-col gap-2 rounded-lg border border-xp/40 bg-xp-muted/40 p-4 text-sm"
@@ -60,7 +68,7 @@ export function CourseMapPreview({ preview }: ICourseMapPreviewProps) {
           <p className="flex items-center gap-2 font-medium">
             <TriangleAlertIcon aria-hidden="true" className="size-4 text-xp" />
             {formatCount(
-              missing.length,
+              missingCount,
               "vídeo sem duração",
               "vídeos sem duração",
             )}
@@ -70,28 +78,21 @@ export function CourseMapPreview({ preview }: ICourseMapPreviewProps) {
             tempo de estudo.
           </p>
           <ul className="flex flex-col gap-1">
-            {missing
-              .slice(0, LISTED_VIDEOS_WITHOUT_DURATION)
-              .map((video, index) => (
-                // The list never reorders, and titles may repeat.
-                // biome-ignore lint/suspicious/noArrayIndexKey: static list
-                <li key={index}>
-                  <span className="text-muted-foreground">
-                    {video.moduleTitle} ›{" "}
-                  </span>
-                  {video.lessonTitle}
-                </li>
-              ))}
+            {missing.map((video, index) => (
+              // The list never reorders, and titles may repeat.
+              // biome-ignore lint/suspicious/noArrayIndexKey: static list
+              <li key={index}>
+                <span className="text-muted-foreground">
+                  {video.moduleTitle} ›{" "}
+                </span>
+                {video.lessonTitle}
+              </li>
+            ))}
           </ul>
-          {missing.length > LISTED_VIDEOS_WITHOUT_DURATION ? (
+          {missingCount > missing.length ? (
             <p className="text-muted-foreground">
               e mais{" "}
-              {formatCount(
-                missing.length - LISTED_VIDEOS_WITHOUT_DURATION,
-                "vídeo",
-                "vídeos",
-              )}
-              .
+              {formatCount(missingCount - missing.length, "vídeo", "vídeos")}.
             </p>
           ) : null}
         </div>
@@ -123,7 +124,8 @@ export function CourseMapPreview({ preview }: ICourseMapPreviewProps) {
                 <li
                   // biome-ignore lint/suspicious/noArrayIndexKey: static list, titles may repeat
                   key={moduleIndex}
-                  className="flex flex-wrap items-baseline justify-between gap-x-3 py-1.5 text-sm"
+                  // Off-screen rows skip layout and paint in large maps.
+                  className="flex flex-wrap items-baseline justify-between gap-x-3 py-1.5 text-sm [contain-intrinsic-size:auto_2rem] [content-visibility:auto]"
                 >
                   <span className="min-w-0">{module.title}</span>
                   <span className="text-muted-foreground text-xs tabular-nums">
