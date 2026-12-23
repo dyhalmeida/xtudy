@@ -1,0 +1,61 @@
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import { RewardCard } from "./reward-card";
+
+const CINEMA = {
+  name: "Filme no cinema",
+  icon: "clapperboard" as const,
+  priceXp: 600,
+  locks: [],
+};
+
+describe("RewardCard", () => {
+  it("lets the Learner buy a Reward the XP Balance covers", () => {
+    render(<RewardCard reward={CINEMA} xpBalance={760} />);
+
+    expect(
+      screen.getByRole("heading", { name: "Filme no cinema" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("600 XP")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Comprar Filme no cinema" }),
+    ).toBeEnabled();
+  });
+
+  it("shows the progress towards a Reward the XP Balance does not cover yet", () => {
+    render(<RewardCard reward={CINEMA} xpBalance={450} />);
+
+    expect(screen.getByText("Faltam 150 XP")).toBeInTheDocument();
+    expect(
+      screen.getByRole("progressbar", { name: "Saldo para Filme no cinema" }),
+    ).toHaveAttribute("aria-valuenow", "75");
+    expect(
+      screen.getByRole("button", { name: "Comprar Filme no cinema" }),
+    ).toBeDisabled();
+  });
+
+  it("says which Reward Lock stops the Purchase", () => {
+    render(
+      <RewardCard
+        reward={{
+          name: "Um episódio de anime",
+          icon: "tv",
+          priceXp: 60,
+          locks: [
+            { label: "Estude 30 min hoje (faltam 10 min)", isMet: false },
+          ],
+        }}
+        xpBalance={760}
+      />,
+    );
+
+    expect(
+      screen.getByText("Estude 30 min hoje (faltam 10 min)"),
+    ).toBeInTheDocument();
+    const buy = screen.getByRole("button", {
+      name: "Comprar Um episódio de anime (bloqueado)",
+    });
+    expect(buy).toBeDisabled();
+    expect(buy).toHaveTextContent("Bloqueado");
+  });
+});
