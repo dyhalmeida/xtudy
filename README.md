@@ -115,3 +115,5 @@ Lefthook checks staged files on pre-commit. On pre-push it runs Biome, ESLint, t
 ## Course Maps
 
 The Course Map format is defined in `src/lib/course-map/schema.ts` (version 1). Name generated maps `*.course-map.json` or keep them in a `course-maps/` folder: Git ignores both, because maps describe third-party courses. The only tracked map is the fictional sample in `tests/fixtures/course-maps/`.
+
+To create a map, ask an agent to run the `map-course` skill (`.claude/skills/map-course/`) with the course URL. It reads the structure from your own signed-in Chrome, through the `chrome-devtools-autoconnect` MCP, and writes the map to `course-maps/`. Its notes per platform live in `.claude/skills/map-course/platforms/`.
