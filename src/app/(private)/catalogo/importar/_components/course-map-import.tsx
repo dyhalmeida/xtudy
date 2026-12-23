@@ -134,7 +134,7 @@ export function CourseMapImport() {
           </h2>
           <p className="text-muted-foreground">
             A jornada de “{state.title}” foi criada, mas a sua jornada ativa
-            continua a mesma. Trocar de jornada ainda não é possível.
+            continua a mesma. Você pode ativar a nova em “Jornadas”.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -143,6 +143,12 @@ export function CourseMapImport() {
             className={buttonVariants({ size: "lg", className: "h-11" })}
           >
             Ir para a jornada ativa
+          </Link>
+          <Link
+            href="/jornadas"
+            className="inline-flex h-11 items-center rounded-lg px-3 font-medium text-sm hover:bg-muted"
+          >
+            Ver as jornadas
           </Link>
           <Link
             href={`/catalogo/cursos/${state.courseId}`}

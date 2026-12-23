@@ -63,4 +63,31 @@ describe("AppNav", () => {
       "aria-current",
     );
   });
+
+  it("marks Journeys current on the editor of a Journey, and not Journey", () => {
+    pathname.current = "/jornadas/j1/fases/p1/adicionar";
+
+    render(
+      <AppNav
+        xpBalance="0 XP"
+        items={[
+          { href: "/", label: "Jornada", icon: "journey" },
+          {
+            href: "/jornadas",
+            label: "Jornadas",
+            icon: "journeys",
+            matchNested: true,
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getByRole("link", { name: "Jornadas" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(screen.getByRole("link", { name: "Jornada" })).not.toHaveAttribute(
+      "aria-current",
+    );
+  });
 });

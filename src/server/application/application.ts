@@ -9,11 +9,38 @@ import {
   createDefaultJourney,
   type DefaultJourneyResult,
 } from "./create-default-journey";
+import { type CreateJourneyResult, createJourney } from "./create-journey";
+import {
+  type AddModuleResult,
+  addModule,
+  type MoveModuleResult,
+  moveModule,
+  type RemoveModuleResult,
+  removeModule,
+} from "./edit-phase-modules";
+import {
+  type CreatePhaseResult,
+  createPhase,
+  type DeletePhaseResult,
+  deletePhase,
+  type MovePhaseResult,
+  movePhase,
+  type RenamePhaseResult,
+  renamePhase,
+} from "./edit-phases";
 import {
   type CourseMapImportResult,
   importCourseMap,
 } from "./import-course-map";
 import type { Learner } from "./learner";
+import {
+  type ActivateJourneyResult,
+  activateJourney,
+  type DeleteJourneyResult,
+  deleteJourney,
+  type RenameJourneyResult,
+  renameJourney,
+} from "./manage-journeys";
 import {
   type CourseMapPreviewResult,
   previewCourseMap,
@@ -26,6 +53,12 @@ import {
   type CourseModuleDetail,
   readCourseModule,
 } from "./read-course-module";
+import {
+  type JourneyDetail,
+  type JourneySummary,
+  listJourneys,
+  readJourney,
+} from "./read-journeys";
 import { type LearnerXp, readXp } from "./read-xp";
 
 /**
@@ -65,6 +98,72 @@ export type Application = {
     learner: Learner,
     now: Date,
   ) => Promise<ActiveJourney | null>;
+  createJourney: (
+    learner: Learner,
+    now: Date,
+    input: { title: string },
+  ) => Promise<CreateJourneyResult>;
+  listJourneys: (learner: Learner, now: Date) => Promise<JourneySummary[]>;
+  readJourney: (
+    learner: Learner,
+    now: Date,
+    input: { journeyId: string },
+  ) => Promise<JourneyDetail | null>;
+  renameJourney: (
+    learner: Learner,
+    now: Date,
+    input: { journeyId: string; title: string },
+  ) => Promise<RenameJourneyResult>;
+  activateJourney: (
+    learner: Learner,
+    now: Date,
+    input: { journeyId: string },
+  ) => Promise<ActivateJourneyResult>;
+  deleteJourney: (
+    learner: Learner,
+    now: Date,
+    input: { journeyId: string },
+  ) => Promise<DeleteJourneyResult>;
+  createPhase: (
+    learner: Learner,
+    now: Date,
+    input: { journeyId: string; title: string },
+  ) => Promise<CreatePhaseResult>;
+  renamePhase: (
+    learner: Learner,
+    now: Date,
+    input: { journeyId: string; phaseId: string; title: string },
+  ) => Promise<RenamePhaseResult>;
+  movePhase: (
+    learner: Learner,
+    now: Date,
+    input: { journeyId: string; phaseId: string; toIndex: number },
+  ) => Promise<MovePhaseResult>;
+  deletePhase: (
+    learner: Learner,
+    now: Date,
+    input: { journeyId: string; phaseId: string },
+  ) => Promise<DeletePhaseResult>;
+  addModule: (
+    learner: Learner,
+    now: Date,
+    input: { journeyId: string; phaseId: string; moduleId: string },
+  ) => Promise<AddModuleResult>;
+  moveModule: (
+    learner: Learner,
+    now: Date,
+    input: {
+      journeyId: string;
+      moduleId: string;
+      toPhaseId: string;
+      toIndex: number;
+    },
+  ) => Promise<MoveModuleResult>;
+  removeModule: (
+    learner: Learner,
+    now: Date,
+    input: { journeyId: string; moduleId: string },
+  ) => Promise<RemoveModuleResult>;
   completeLesson: (
     learner: Learner,
     now: Date,
@@ -87,6 +186,24 @@ export function createApplication(db: Database): Application {
     createDefaultJourney: (learner, now, input) =>
       createDefaultJourney(db, learner, now, input),
     readActiveJourney: (learner, now) => readActiveJourney(db, learner, now),
+    createJourney: (learner, now, input) =>
+      createJourney(db, learner, now, input),
+    listJourneys: (learner, now) => listJourneys(db, learner, now),
+    readJourney: (learner, now, input) => readJourney(db, learner, now, input),
+    renameJourney: (learner, now, input) =>
+      renameJourney(db, learner, now, input),
+    activateJourney: (learner, now, input) =>
+      activateJourney(db, learner, now, input),
+    deleteJourney: (learner, now, input) =>
+      deleteJourney(db, learner, now, input),
+    createPhase: (learner, now, input) => createPhase(db, learner, now, input),
+    renamePhase: (learner, now, input) => renamePhase(db, learner, now, input),
+    movePhase: (learner, now, input) => movePhase(db, learner, now, input),
+    deletePhase: (learner, now, input) => deletePhase(db, learner, now, input),
+    addModule: (learner, now, input) => addModule(db, learner, now, input),
+    moveModule: (learner, now, input) => moveModule(db, learner, now, input),
+    removeModule: (learner, now, input) =>
+      removeModule(db, learner, now, input),
     completeLesson: (learner, now, input) =>
       completeLesson(db, learner, now, input),
     readXp: (learner, now) => readXp(db, learner, now),
