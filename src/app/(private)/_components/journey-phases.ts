@@ -22,7 +22,7 @@ export function toJourneyPhases(journey: ActiveJourney): IJourneyPhase[] {
         durationMinutes:
           lesson.durationSeconds === null
             ? null
-            : Math.round(lesson.durationSeconds / 60),
+            : Math.max(1, Math.round(lesson.durationSeconds / 60)),
         xp: null,
         url: lesson.url,
         completedOn: null,
