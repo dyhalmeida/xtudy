@@ -798,6 +798,98 @@ describe("Editing and the rest of the Learner's data", () => {
   });
 });
 
+describe("The current Phase of an edited Journey", () => {
+  async function lessonId(learner: Learner, courseId: string, title: string) {
+    const modules = await moduleIdsOf(learner, courseId);
+    for (const moduleId of Object.values(modules)) {
+      const detail = await app.readCourseModule(learner, at(50), {
+        courseId,
+        moduleId,
+      });
+      for (const group of detail?.lessonGroups ?? []) {
+        for (const item of group.lessons)
+          if (item.title === title) return item.id;
+      }
+    }
+    throw new Error(`No Lesson called ${title}`);
+  }
+
+  async function currentPhases(learner: Learner) {
+    const active = await app.readActiveJourney(learner, at(50));
+    return active?.phases.map((item) => ({
+      title: item.title,
+      current: item.current,
+      completed: item.completed,
+      loaded: item.modules.map((module) => module.lessons !== null),
+    }));
+  }
+
+  it("skips an empty Phase, which is neither current nor done, and loads the next one", async () => {
+    const learner = await registerLearner(connection.db);
+    const courseId = await importCourse(learner);
+    const modules = await moduleIdsOf(learner, courseId);
+    const journeyId = await emptyJourney(learner);
+    await app.createPhase(learner, at(2), { journeyId, title: "Vazia" });
+    await app.createPhase(learner, at(2), { journeyId, title: "Com aulas" });
+    const [, withLessons] = await phaseIds(learner, journeyId);
+    await app.addModule(learner, at(3), {
+      journeyId,
+      phaseId: withLessons ?? "",
+      moduleId: modules[PRIMEIRA_NOITE] ?? "",
+    });
+
+    expect(await currentPhases(learner)).toEqual([
+      { title: "Vazia", current: false, completed: false, loaded: [] },
+      { title: "Com aulas", current: true, completed: false, loaded: [true] },
+    ]);
+  });
+
+  it("follows the order of the Phases when they are reordered", async () => {
+    const learner = await registerLearner(connection.db);
+    const journeyId = await defaultJourney(learner);
+    const [, pratica] = await phaseIds(learner, journeyId);
+    expect(await currentPhases(learner)).toMatchObject([
+      { title: "Fundamentos", current: true },
+      { title: "Prática", current: false },
+    ]);
+
+    await app.movePhase(learner, at(2), {
+      journeyId,
+      phaseId: pratica ?? "",
+      toIndex: 0,
+    });
+
+    expect(await currentPhases(learner)).toEqual([
+      { title: "Prática", current: true, completed: false, loaded: [true] },
+      {
+        title: "Fundamentos",
+        current: false,
+        completed: false,
+        loaded: [false, false],
+      },
+    ]);
+
+    // A done Phase is passed over, wherever it now is.
+    const courseId = (await app.readCatalog(learner, at(50)))[0]?.id ?? "";
+    for (const title of ["Checklist da noite", "Quiz final"]) {
+      await app.completeLesson(learner, at(4), {
+        lessonId: await lessonId(learner, courseId, title),
+        studyDay: "2026-12-23",
+      });
+    }
+
+    expect(await currentPhases(learner)).toEqual([
+      { title: "Prática", current: false, completed: true, loaded: [false] },
+      {
+        title: "Fundamentos",
+        current: true,
+        completed: false,
+        loaded: [true, true],
+      },
+    ]);
+  });
+});
+
 describe("Reordering with a position that is not a number", () => {
   it("leaves the Phase where it is", async () => {
     const learner = await registerLearner(connection.db);
