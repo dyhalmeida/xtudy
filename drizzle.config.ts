@@ -1,4 +1,11 @@
+import { existsSync } from "node:fs";
 import { defineConfig } from "drizzle-kit";
+
+// Locally, read DATABASE_URL the way `next dev` does. Variables already set
+// in the environment, as in CI or production, take precedence.
+for (const file of [".env.local", ".env.development"]) {
+  if (existsSync(file)) process.loadEnvFile(file);
+}
 
 export default defineConfig({
   dialect: "postgresql",
