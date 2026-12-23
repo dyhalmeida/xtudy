@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 1,
+  "completeness": "complete",
+  "course": {
+    "sourceId": "course-astro",
+    "title": "Curso Fictício de Astronomia de Bolso",
+    "url": "https://cursos.exemplo.test/astronomia"
+  },
+  "sections": [
+    {
+      "sourceId": "path-basics",
+      "title": "Fundamentos",
+      "moduleIds": ["mod-sky", "mod-tools"]
+    },
+    {
+      "sourceId": "path-practice",
+      "title": "Prática",
+      "moduleIds": ["mod-night"]
+    }
+  ],
+  "modules": [
+    {
+      "sourceId": "mod-sky",
+      "title": "Olhando para o céu",
+      "lessons": [
+        {
+          "sourceId": "les-welcome",
+          "title": "Boas-vindas",
+          "type": "video",
+          "url": "https://cursos.exemplo.test/astronomia/aulas/les-welcome",
+          "durationSeconds": 245
+        },
+        {
+          "sourceId": "les-constellations",
+          "title": "Constelações principais",
+          "type": "video",
+          "url": "https://cursos.exemplo.test/astronomia/aulas/les-constellations",
+          "group": "Mapas celestes",
+          "durationSeconds": 1290
+        },
+        {
+          "sourceId": "les-star-chart",
+          "title": "Como ler uma carta celeste",
+          "type": "text",
+          "url": "https://cursos.exemplo.test/astronomia/aulas/les-star-chart",
+          "group": "Mapas celestes"
+        }
+      ]
+    },
+    {
+      "sourceId": "mod-tools",
+      "title": "Ferramentas do observador",
+      "lessons": [
+        {
+          "sourceId": "les-binoculars",
+          "title": "Binóculos ou telescópio?",
+          "type": "video",
+          "url": "https://cursos.exemplo.test/astronomia/aulas/les-binoculars"
+        },
+        {
+          "sourceId": "les-apps",
+          "title": "Aplicativos recomendados",
+          "type": "link",
+          "url": "https://cursos.exemplo.test/astronomia/aulas/les-apps"
+        }
+      ]
+    },
+    {
+      "sourceId": "mod-night",
+      "title": "Primeira noite de observação",
+      "lessons": [
+        {
+          "sourceId": "les-checklist",
+          "title": "Checklist da noite",
+          "type": "video",
+          "url": "https://cursos.exemplo.test/astronomia/aulas/les-checklist",
+          "durationSeconds": 610
+        },
+        {
+          "sourceId": "les-quiz",
+          "title": "Quiz final",
+          "type": "quiz",
+          "url": "https://cursos.exemplo.test/astronomia/aulas/les-quiz"
+        }
+      ]
+    }
+  ]
+}
