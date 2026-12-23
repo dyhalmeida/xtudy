@@ -1,17 +1,22 @@
-import type { IJourneyPhase } from "@/components/phase-list/journey.types";
-import type { ActiveJourney } from "@/server/application/read-active-journey";
+import type {
+  IJourneyPhase,
+  TPhaseStatus,
+} from "@/components/phase-list/journey.types";
+import type {
+  ActiveJourney,
+  JourneyPhase,
+} from "@/server/application/read-active-journey";
 
 /**
- * The Active Journey as the Phase list shows it. No Lesson Completion or XP
- * exists yet, so every Lesson is pending and carries no XP. Modules whose
- * Lessons were not loaded show their totals and link to the Catalog page that
- * lists them.
+ * The Active Journey as the Phase list shows it, with each Lesson's XP and
+ * Lesson Completion. Modules whose Lessons were not loaded show their totals
+ * and link to the Catalog page that lists them.
  */
 export function toJourneyPhases(journey: ActiveJourney): IJourneyPhase[] {
   return journey.phases.map((phase) => ({
     id: phase.id,
     title: phase.title,
-    status: phase.current ? "current" : "upcoming",
+    status: statusOf(phase),
     modules: phase.modules.map((module) => ({
       id: module.id,
       title: module.title,
@@ -21,21 +26,29 @@ export function toJourneyPhases(journey: ActiveJourney): IJourneyPhase[] {
         title: lesson.title,
         type: lesson.type,
         durationMinutes: minutesOf(lesson.durationSeconds),
-        xp: null,
+        xp: lesson.xp,
         url: lesson.url,
-        completedOn: null,
+        completedOn: lesson.completedOn,
         group: lesson.group,
       })),
       collapsed:
         module.lessons === null
           ? {
               lessonCount: module.lessonCount,
+              completedLessons: module.completedLessonCount,
               totalMinutes: minutesOf(module.videoDurationSeconds) ?? 0,
+              completedMinutes:
+                minutesOf(module.completedVideoDurationSeconds) ?? 0,
               href: `/catalogo/cursos/${module.courseId}/modulos/${module.id}`,
             }
           : undefined,
     })),
   }));
+}
+
+function statusOf(phase: JourneyPhase): TPhaseStatus {
+  if (phase.current) return "current";
+  return phase.completed ? "done" : "upcoming";
 }
 
 /** Whole minutes, at least 1 for any known length. */

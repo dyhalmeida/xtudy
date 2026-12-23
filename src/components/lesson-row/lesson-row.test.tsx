@@ -1,6 +1,9 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
-import type { IJourneyLesson } from "@/components/phase-list/journey.types";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import type {
+  IJourneyLesson,
+  TLessonCompletionState,
+} from "@/components/phase-list/journey.types";
 import { LessonRow } from "./lesson-row";
 
 const LESSON: IJourneyLesson = {
@@ -37,5 +40,48 @@ describe("LessonRow", () => {
     expect(
       screen.getByRole("button", { name: /Concluir Constelações/ }),
     ).toBeInTheDocument();
+  });
+
+  it("keeps the completion control apart from the link, and completes nothing on its own", async () => {
+    const action = vi.fn(
+      async (): Promise<TLessonCompletionState> => ({ status: "completed" }),
+    );
+    render(
+      <LessonRow
+        lesson={{ ...LESSON, xp: 12 }}
+        completion={{ today: "2026-12-23", yesterday: "2026-12-22", action }}
+      />,
+    );
+
+    const control = screen.getByRole("button", {
+      name: "Concluir Constelações principais",
+    });
+    const link = screen.getByRole("link", { name: /Abrir Constelações/ });
+    expect(link).not.toContainElement(control);
+    expect(control).not.toContainElement(link);
+
+    fireEvent.click(link);
+    fireEvent.click(control);
+
+    expect(
+      await screen.findByRole("dialog", { name: "Concluir aula" }),
+    ).toBeInTheDocument();
+    expect(action).not.toHaveBeenCalled();
+  });
+
+  it("shows the completion day instead of the control once completed", () => {
+    render(
+      <LessonRow
+        lesson={{ ...LESSON, xp: 12, completedOn: "2026-12-22" }}
+        completion={{
+          today: "2026-12-23",
+          yesterday: "2026-12-22",
+          action: vi.fn(),
+        }}
+      />,
+    );
+
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.getByText("Concluída em 22 de dez.")).toBeInTheDocument();
   });
 });

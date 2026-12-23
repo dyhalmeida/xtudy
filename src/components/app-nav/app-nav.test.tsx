@@ -16,7 +16,7 @@ describe("AppNav", () => {
   it("links the three areas and marks the one on screen", () => {
     render(
       <AppNav
-        xpBalance={760}
+        xpBalance="760 XP"
         items={[
           { href: "/prototype", label: "Jornada", icon: "journey" },
           { href: "/prototype/store", label: "Loja", icon: "store" },
@@ -42,7 +42,7 @@ describe("AppNav", () => {
 
     render(
       <AppNav
-        xpBalance={0}
+        xpBalance="0 XP"
         items={[
           { href: "/", label: "Jornada", icon: "journey" },
           {

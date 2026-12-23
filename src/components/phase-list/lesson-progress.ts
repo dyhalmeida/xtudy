@@ -32,9 +32,9 @@ export function lessonProgress(lessons: IJourneyLesson[]): TLessonProgress {
 export function moduleProgress(module: IJourneyModule): TLessonProgress {
   if (!module.collapsed) return lessonProgress(module.lessons);
   return {
-    completedLessons: 0,
+    completedLessons: module.collapsed.completedLessons,
     totalLessons: module.collapsed.lessonCount,
-    completedMinutes: 0,
+    completedMinutes: module.collapsed.completedMinutes,
     totalMinutes: module.collapsed.totalMinutes,
   };
 }
