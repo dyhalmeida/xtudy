@@ -188,6 +188,15 @@ describe("Home screen", () => {
     expect(html).not.toContain("Constelações principais");
   });
 
+  it("marks the current area in the navigation before the XP Balance is read", async () => {
+    const html = await homeTextOf(doraBrowser);
+    // The first navigation in the stream is the one sent before any read.
+    const nav = html.match(/<nav[\s\S]*?<\/nav>/)?.[0];
+
+    expect(nav).toMatch(/<a[^>]*aria-current="page"[^>]*href="\/"/);
+    expect(nav).toContain("… XP");
+  });
+
   it("shows another Learner nothing of the Journey", async () => {
     const html = await (await enzoBrowser.fetch("/")).text();
 

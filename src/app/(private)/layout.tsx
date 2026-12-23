@@ -14,12 +14,16 @@ const NAV_ITEMS: IAppNavItem[] = [
   { href: "/catalogo", label: "Catálogo", icon: "catalog", matchNested: true },
 ];
 
-async function SignedInNav() {
-  const { xpBalance } = await readLearnerXp();
-  return <AppNav items={NAV_ITEMS} xpBalance={xpBalance} />;
+/** The XP Balance, streamed in so that nothing around it waits for the read. */
+function XpBalance() {
+  return (
+    <Suspense fallback={<XpBalancePlaceholder />}>
+      <LearnerXpBalance />
+    </Suspense>
+  );
 }
 
-async function XpBalance() {
+async function LearnerXpBalance() {
   const { xpBalance } = await readLearnerXp();
   return <XpAmount value={xpBalance} />;
 }
@@ -28,13 +32,17 @@ async function XpBalance() {
 export default function PrivateLayout({ children }: LayoutProps<"/">) {
   return (
     <div className="flex min-h-svh flex-1 flex-col lg:flex-row">
-      {/* The path and the XP Balance are only known at request time. */}
+      {/* The path of a dynamic route is only known at request time. */}
       <Suspense
         fallback={
-          <AppNavView items={NAV_ITEMS} xpBalance={null} pathname={null} />
+          <AppNavView
+            items={NAV_ITEMS}
+            xpBalance={<XpBalancePlaceholder />}
+            pathname={null}
+          />
         }
       >
-        <SignedInNav />
+        <AppNav items={NAV_ITEMS} xpBalance={<XpBalance />} />
       </Suspense>
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -44,9 +52,7 @@ export default function PrivateLayout({ children }: LayoutProps<"/">) {
           </p>
           <p className="flex items-center gap-1.5 text-sm">
             <span className="text-muted-foreground">Saldo</span>
-            <Suspense fallback={<XpBalancePlaceholder />}>
-              <XpBalance />
-            </Suspense>
+            <XpBalance />
           </p>
         </header>
 

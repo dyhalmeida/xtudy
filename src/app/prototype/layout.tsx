@@ -25,7 +25,7 @@ export default function PrototypeLayout({
 }: LayoutProps<"/prototype">) {
   return (
     <div className="dark flex min-h-svh flex-1 flex-col bg-background text-foreground lg:flex-row">
-      <AppNav items={NAV_ITEMS} xpBalance={XP_BALANCE} />
+      <AppNav items={NAV_ITEMS} xpBalance={<XpAmount value={XP_BALANCE} />} />
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex items-center justify-between border-b px-4 py-3 lg:hidden">

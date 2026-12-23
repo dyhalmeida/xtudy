@@ -9,8 +9,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-
-import { XpAmount } from "@/components/xp-amount/xp-amount";
+import type { ReactNode } from "react";
 
 export type TAppNavIcon = "journey" | "store" | "catalog";
 
@@ -24,8 +23,11 @@ export interface IAppNavItem {
 
 export interface IAppNavProps {
   items: IAppNavItem[];
-  /** Null while it is being read. */
-  xpBalance: number | null;
+  /**
+   * The XP Balance, ready to show. A slot, so it can stream in on its own
+   * while the navigation is already on screen.
+   */
+  xpBalance: ReactNode;
   className?: string;
 }
 
@@ -103,11 +105,7 @@ export function AppNavView({
 
       <div className="mt-auto hidden flex-col gap-0.5 rounded-lg bg-muted px-3 py-2.5 lg:flex">
         <span className="text-muted-foreground text-xs">Saldo</span>
-        {xpBalance === null ? (
-          <span className="text-muted-foreground">… XP</span>
-        ) : (
-          <XpAmount value={xpBalance} />
-        )}
+        {xpBalance}
       </div>
     </nav>
   );
