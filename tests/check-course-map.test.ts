@@ -74,6 +74,23 @@ describe("course-map:check command", () => {
     );
   });
 
+  it("prints every error of a map with many errors", () => {
+    const map = JSON.parse(readFileSync(sample, "utf8"));
+    const lesson = map.modules[0].lessons[2];
+    map.modules[0].lessons = Array.from({ length: 2000 }, (_, index) => ({
+      ...lesson,
+      sourceId: `les-${index}`,
+      url: `https://cdn.video.test/stream/${index}`,
+    }));
+    const file = writeMap("huge.course-map.json", JSON.stringify(map));
+
+    const { status, stderr } = check(file);
+
+    expect(status).toBe(1);
+    expect(stderr).toContain("Course Map is invalid (2000 errors)");
+    expect(stderr).toContain("modules[0].lessons[1999].url");
+  });
+
   it("rejects a file that is not JSON", () => {
     const file = writeMap("not-json.course-map.json", "{ modules: ");
 
