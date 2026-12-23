@@ -18,7 +18,10 @@ export type CourseMapImportResult =
   { status: "imported"; courseId: string } | CourseMapRefusal;
 
 /** Rows per INSERT, well below PostgreSQL's limit of 65,535 parameters. */
-const LESSON_BATCH = 1_000;
+const INSERT_BATCH = 1_000;
+
+/** PostgreSQL's SQLSTATE for a unique constraint violation. */
+const UNIQUE_VIOLATION = "23505";
 
 /**
  * Adds the Course described by a Course Map to the Learner's Catalog. The map
@@ -48,6 +51,7 @@ export async function importCourseMap(
     const courseId = await saveCourse(db, learner, read.map);
     return { status: "imported", courseId };
   } catch (error) {
+    if (!isUniqueViolation(error)) throw error;
     // Another request imported the same Course in the meantime.
     const raced = await findCourseBySourceId(
       db,
@@ -78,17 +82,22 @@ async function saveCourse(
 
     const sectionIdOfModule = new Map<string, string>();
     if (map.sections) {
-      const sections = await tx
-        .insert(courseSection)
-        .values(
-          map.sections.map((section, position) => ({
-            courseId: saved.id,
-            sourceId: section.sourceId,
-            title: section.title,
-            position,
+      const sections = [];
+      for (const batch of batches(
+        map.sections.map((section, position) => ({
+          courseId: saved.id,
+          sourceId: section.sourceId,
+          title: section.title,
+          position,
+        })),
+      )) {
+        sections.push(
+          ...(await tx.insert(courseSection).values(batch).returning({
+            id: courseSection.id,
+            sourceId: courseSection.sourceId,
           })),
-        )
-        .returning({ id: courseSection.id, sourceId: courseSection.sourceId });
+        );
+      }
       const idOfSection = new Map(
         sections.map((row) => [row.sourceId, row.id]),
       );
@@ -101,18 +110,23 @@ async function saveCourse(
       }
     }
 
-    const modules = await tx
-      .insert(courseModule)
-      .values(
-        map.modules.map((item, position) => ({
-          courseId: saved.id,
-          sectionId: sectionIdOfModule.get(item.sourceId) ?? null,
-          sourceId: item.sourceId,
-          title: item.title,
-          position,
+    const modules = [];
+    for (const batch of batches(
+      map.modules.map((item, position) => ({
+        courseId: saved.id,
+        sectionId: sectionIdOfModule.get(item.sourceId) ?? null,
+        sourceId: item.sourceId,
+        title: item.title,
+        position,
+      })),
+    )) {
+      modules.push(
+        ...(await tx.insert(courseModule).values(batch).returning({
+          id: courseModule.id,
+          sourceId: courseModule.sourceId,
         })),
-      )
-      .returning({ id: courseModule.id, sourceId: courseModule.sourceId });
+      );
+    }
     const idOfModule = new Map(modules.map((row) => [row.sourceId, row.id]));
 
     const lessons = map.modules.flatMap((item) => {
@@ -131,12 +145,28 @@ async function saveCourse(
         position,
       }));
     });
-    for (let start = 0; start < lessons.length; start += LESSON_BATCH) {
-      await tx
-        .insert(lesson)
-        .values(lessons.slice(start, start + LESSON_BATCH));
+    for (const batch of batches(lessons)) {
+      await tx.insert(lesson).values(batch);
     }
 
     return saved.id;
   });
+}
+
+function batches<T>(rows: T[]): T[][] {
+  const result: T[][] = [];
+  for (let start = 0; start < rows.length; start += INSERT_BATCH) {
+    result.push(rows.slice(start, start + INSERT_BATCH));
+  }
+  return result;
+}
+
+/** Whether the error, or one it wraps, is a unique constraint violation. */
+function isUniqueViolation(error: unknown): boolean {
+  let current: unknown = error;
+  while (typeof current === "object" && current !== null) {
+    if ("code" in current && current.code === UNIQUE_VIOLATION) return true;
+    current = "cause" in current ? current.cause : undefined;
+  }
+  return false;
 }
