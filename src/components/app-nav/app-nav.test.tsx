@@ -1,12 +1,18 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AppNav } from "./app-nav";
 
+const pathname = vi.hoisted(() => ({ current: "/prototype/store" }));
+
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/prototype/store",
+  usePathname: () => pathname.current,
 }));
 
 describe("AppNav", () => {
+  beforeEach(() => {
+    pathname.current = "/prototype/store";
+  });
+
   it("links the three areas and marks the one on screen", () => {
     render(
       <AppNav
@@ -29,5 +35,32 @@ describe("AppNav", () => {
       "aria-current",
     );
     expect(screen.getByText("760 XP")).toBeInTheDocument();
+  });
+
+  it("marks an area current on its nested pages only when asked", () => {
+    pathname.current = "/catalogo/cursos/c1";
+
+    render(
+      <AppNav
+        xpBalance={0}
+        items={[
+          { href: "/", label: "Jornada", icon: "journey" },
+          {
+            href: "/catalogo",
+            label: "Catálogo",
+            icon: "catalog",
+            matchNested: true,
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getByRole("link", { name: "Catálogo" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(screen.getByRole("link", { name: "Jornada" })).not.toHaveAttribute(
+      "aria-current",
+    );
   });
 });

@@ -7,6 +7,7 @@ import {
   startGitHubStandIn,
 } from "./helpers/github-stand-in";
 import { startServer, type TestServer } from "./helpers/server";
+import { signInWithGitHub } from "./helpers/sign-in";
 
 const ana: GitHubAccount = {
   id: 1001,
@@ -28,25 +29,6 @@ const carla: GitHubAccount = {
 };
 
 const secret = randomBytes(32).toString("base64");
-
-/**
- * Signs in through the sign-in page, the GitHub stand-in and the callback,
- * like a browser would, and returns the callback's response.
- */
-async function signInWithGitHub(
-  browser: Browser,
-  github: GitHubStandIn,
-  account: GitHubAccount,
-): Promise<Response> {
-  github.signInAs(account);
-
-  const started = await browser.submitForm("/entrar", "Entrar com GitHub");
-  expect(started.status).toBe(303);
-  const authorizationUrl = started.headers.get("location") ?? "";
-
-  const callbackUrl = await github.authorize(authorizationUrl);
-  return browser.fetch(callbackUrl);
-}
 
 function sessionCookieOf(browser: Browser): string | undefined {
   return browser.cookieNames().find((name) => name.endsWith("session_token"));

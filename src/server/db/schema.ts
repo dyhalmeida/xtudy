@@ -1,10 +1,13 @@
 import {
   boolean,
   index,
+  integer,
+  pgEnum,
   pgTable,
   text,
   timestamp,
   uniqueIndex,
+  uuid,
 } from "drizzle-orm/pg-core";
 
 // Columns are snake_case in PostgreSQL: the client and drizzle-kit both use
@@ -83,4 +86,95 @@ export const verification = pgTable(
     ...timestamps,
   },
   (table) => [index().on(table.identifier)],
+);
+
+// Catalog. Each Learner owns a private copy of every Course they import
+// (ADR 0003), so a Course belongs to one Learner and everything below it
+// belongs to that Course. Only what the Course Map schema allows is stored
+// (ADR 0001), and every item keeps its `sourceId` so a re-import can match it.
+
+export const course = pgTable(
+  "course",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    learnerId: text()
+      .notNull()
+      .references(() => learner.id, { onDelete: "cascade" }),
+    sourceId: text().notNull(),
+    title: text().notNull(),
+    url: text().notNull(),
+    ...timestamps,
+  },
+  (table) => [uniqueIndex().on(table.learnerId, table.sourceId)],
+);
+
+/** A Course's own grouping of Modules, such as a learning path. */
+export const courseSection = pgTable(
+  "course_section",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    courseId: uuid()
+      .notNull()
+      .references(() => course.id, { onDelete: "cascade" }),
+    sourceId: text().notNull(),
+    title: text().notNull(),
+    position: integer().notNull(),
+  },
+  (table) => [uniqueIndex().on(table.courseId, table.sourceId)],
+);
+
+export const courseModule = pgTable(
+  "course_module",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    courseId: uuid()
+      .notNull()
+      .references(() => course.id, { onDelete: "cascade" }),
+    /** Null when the Course Map has no sections. */
+    sectionId: uuid().references(() => courseSection.id, {
+      onDelete: "cascade",
+    }),
+    sourceId: text().notNull(),
+    title: text().notNull(),
+    /** Order of the Module in the whole Course, from 0. */
+    position: integer().notNull(),
+  },
+  (table) => [
+    uniqueIndex().on(table.courseId, table.sourceId),
+    index().on(table.sectionId),
+  ],
+);
+
+export const lessonType = pgEnum("lesson_type", [
+  "video",
+  "text",
+  "link",
+  "quiz",
+]);
+
+export const lesson = pgTable(
+  "lesson",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    courseId: uuid()
+      .notNull()
+      .references(() => course.id, { onDelete: "cascade" }),
+    moduleId: uuid()
+      .notNull()
+      .references(() => courseModule.id, { onDelete: "cascade" }),
+    sourceId: text().notNull(),
+    title: text().notNull(),
+    type: lessonType().notNull(),
+    url: text().notNull(),
+    /** Lesson Group label, when the platform gives one. */
+    groupLabel: text(),
+    /** Only videos have one, and it may be unknown. */
+    durationSeconds: integer(),
+    /** Order of the Lesson inside its Module, from 0. */
+    position: integer().notNull(),
+  },
+  (table) => [
+    uniqueIndex().on(table.courseId, table.sourceId),
+    index().on(table.moduleId),
+  ],
 );
