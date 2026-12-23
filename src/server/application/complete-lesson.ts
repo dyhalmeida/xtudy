@@ -1,0 +1,88 @@
+import { and, eq } from "drizzle-orm";
+import type { Database } from "@/server/db/client";
+import { course, lesson, lessonCompletion } from "@/server/db/schema";
+import { isCatalogId } from "./catalog-ids";
+import type { Learner } from "./learner";
+import { lessonReward } from "./lesson-xp";
+import { completableStudyDays } from "./study-day";
+
+export type LessonCompletionInput = {
+  lessonId: string;
+  /** The Study Day it counts for, as `YYYY-MM-DD`: today or yesterday. */
+  studyDay: string;
+};
+
+export type CompletedLesson = {
+  studyDay: string;
+  xp: number;
+  studyTimeSeconds: number;
+};
+
+export type LessonCompletionResult =
+  | { status: "completed"; completion: CompletedLesson }
+  /** The Lesson was completed before: nothing changes, no XP is awarded. */
+  | { status: "already_completed"; completion: CompletedLesson }
+  | { status: "lesson_not_found" }
+  /** Only today and yesterday, in São Paulo, can be chosen. */
+  | { status: "day_not_allowed"; allowed: string[] };
+
+/**
+ * Records that the Learner finished a Lesson, for today or yesterday, and
+ * awards its XP. A Lesson is completed once, across all Journeys, and the
+ * completion is final. The database's unique key on the Lesson decides when
+ * two requests race, so XP is never awarded twice.
+ */
+export async function completeLesson(
+  db: Database,
+  learner: Learner,
+  now: Date,
+  input: LessonCompletionInput,
+): Promise<LessonCompletionResult> {
+  const allowed = completableStudyDays(now);
+  if (!allowed.includes(input.studyDay)) {
+    return { status: "day_not_allowed", allowed };
+  }
+  if (!isCatalogId(input.lessonId)) return { status: "lesson_not_found" };
+
+  const [found] = await db
+    .select({ type: lesson.type, durationSeconds: lesson.durationSeconds })
+    .from(lesson)
+    .innerJoin(course, eq(course.id, lesson.courseId))
+    .where(
+      and(eq(lesson.id, input.lessonId), eq(course.learnerId, learner.id)),
+    );
+  if (!found) return { status: "lesson_not_found" };
+
+  const reward = lessonReward(found);
+  const [created] = await db
+    .insert(lessonCompletion)
+    .values({
+      learnerId: learner.id,
+      lessonId: input.lessonId,
+      studyDay: input.studyDay,
+      xp: reward.xp,
+      studyTimeSeconds: reward.studyTimeSeconds,
+      completedAt: now,
+    })
+    .onConflictDoNothing({ target: lessonCompletion.lessonId })
+    .returning(completionColumns);
+  if (created) return { status: "completed", completion: created };
+
+  const [existing] = await db
+    .select(completionColumns)
+    .from(lessonCompletion)
+    .where(
+      and(
+        eq(lessonCompletion.lessonId, input.lessonId),
+        eq(lessonCompletion.learnerId, learner.id),
+      ),
+    );
+  if (!existing) throw new Error("The Lesson Completion was not found");
+  return { status: "already_completed", completion: existing };
+}
+
+const completionColumns = {
+  studyDay: lessonCompletion.studyDay,
+  xp: lessonCompletion.xp,
+  studyTimeSeconds: lessonCompletion.studyTimeSeconds,
+};
