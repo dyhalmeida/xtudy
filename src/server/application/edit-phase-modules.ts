@@ -1,4 +1,4 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, isNull } from "drizzle-orm";
 import type { Database } from "@/server/db/client";
 import { course, courseModule, phase, phaseModule } from "@/server/db/schema";
 import { isCatalogId } from "./catalog-ids";
@@ -70,6 +70,8 @@ export async function addModule(
         and(
           eq(courseModule.id, input.moduleId),
           eq(course.learnerId, learner.id),
+          // Modules of an archived Course are not offered for new additions.
+          isNull(course.archivedAt),
         ),
       );
     if (!owned) return { status: "module_not_found" } as const;

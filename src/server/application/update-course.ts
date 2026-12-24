@@ -29,9 +29,10 @@ export async function previewCourseUpdate(
   now: Date,
   courseId: string,
   map: CourseMap,
-): Promise<CourseChanges> {
+): Promise<CourseChanges | null> {
   const snapshot = await readSnapshot(db, learner, courseId, false);
-  if (!snapshot) throw new Error(`Course ${courseId} is not in the Catalog`);
+  // The Course was deleted since it was found.
+  if (!snapshot) return null;
   return planCourseUpdate(snapshot, map, now).changes;
 }
 
@@ -53,10 +54,11 @@ export async function applyCourseUpdate(
   now: Date,
   courseId: string,
   map: CourseMap,
-): Promise<AppliedCourseUpdate> {
+): Promise<AppliedCourseUpdate | null> {
   return db.transaction(async (tx) => {
     const snapshot = await readSnapshot(tx, learner, courseId, true);
-    if (!snapshot) throw new Error(`Course ${courseId} is not in the Catalog`);
+    // The Course was deleted since it was found.
+    if (!snapshot) return null;
     const plan = planCourseUpdate(snapshot, map, now);
     if (!plan.changes.hasChanges) {
       return { changes: plan.changes, newModules: [] };

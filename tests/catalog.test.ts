@@ -2,10 +2,14 @@ import { randomBytes } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
 import { createApplication } from "@/server/application/application";
+import { completableStudyDays } from "@/server/application/study-day";
 import { connectDatabase } from "@/server/db/client";
 import { learner } from "@/server/db/schema";
 import { Browser } from "./helpers/browser";
-import { fictionalCourseMapContent } from "./helpers/course-maps";
+import {
+  fictionalCourseMapContent,
+  generateCourseMap,
+} from "./helpers/course-maps";
 import {
   type GitHubAccount,
   type GitHubStandIn,
@@ -38,6 +42,14 @@ describe("Catalog pages", () => {
   let enzoBrowser: Browser;
   let courseId = "";
   let moduleId = "";
+
+  async function learnerOf(account: GitHubAccount) {
+    const [row] = await connection.db
+      .select({ id: learner.id })
+      .from(learner)
+      .where(eq(learner.githubId, String(account.id)));
+    return { id: row?.id ?? "" };
+  }
 
   beforeAll(async () => {
     github = await startGitHubStandIn();
@@ -130,6 +142,64 @@ describe("Catalog pages", () => {
       expect(html).not.toContain(COURSE_TITLE);
       expect(html).not.toContain("Olhando para o céu");
     }
+  });
+
+  it("archives a Course from its page, finds it under Arquivados and restores it", async () => {
+    const dora_ = await learnerOf(dora);
+    const map = generateCourseMap({
+      sourceId: "archivable",
+      sections: 1,
+      modulesPerSection: 1,
+      lessonsPerModule: 1,
+    });
+    const imported = await app.importCourseMap(dora_, new Date(), {
+      content: JSON.stringify(map),
+    });
+    if (imported.status !== "imported") throw new Error(imported.status);
+    const page = `/catalogo/cursos/${imported.courseId}`;
+    const title = map.course.title;
+
+    const archived = await doraBrowser.submitFormWith(page, "Arquivar curso");
+    expect(archived.status).toBe(303);
+    expect(archived.headers.get("location")).toContain("aviso=curso-arquivado");
+
+    const catalog = await (await doraBrowser.fetch("/catalogo")).text();
+    const [list = "", archivedSection = ""] = catalog.split("Arquivados");
+    expect(list).not.toContain(title);
+    expect(archivedSection).toContain(title);
+    expect(await (await doraBrowser.fetch(page)).text()).toContain(
+      "Restaurar curso",
+    );
+
+    const restored = await doraBrowser.submitFormWith(page, "Restaurar curso");
+    expect(restored.headers.get("location")).toContain("curso-restaurado");
+    const after = await (await doraBrowser.fetch("/catalogo")).text();
+    expect(after).toContain(title);
+    expect(after).not.toContain("Arquivados");
+  });
+
+  it("explains why a Course with completions cannot be deleted", async () => {
+    const dora_ = await learnerOf(dora);
+    const outline = await app.readCourse(dora_, new Date(), { courseId });
+    const first = await app.readCourseModule(dora_, new Date(), {
+      courseId,
+      moduleId,
+    });
+    const lessonId = first?.lessonGroups[0]?.lessons[0]?.id ?? "";
+    const completed = await app.completeLesson(dora_, new Date(), {
+      lessonId,
+      studyDay: completableStudyDays(new Date())[0] ?? "",
+    });
+    expect(completed.status).toBe("completed");
+    expect(outline?.completedLessons).toBe(0);
+
+    const html = await (
+      await doraBrowser.fetch(`/catalogo/cursos/${courseId}`)
+    ).text();
+
+    expect(html).toContain("Este curso não pode ser excluído.");
+    expect(html).toContain("Arquivar curso");
+    expect(html).not.toContain(">Excluir curso<");
   });
 
   it("keeps the sign-in page working under the dark theme", async () => {

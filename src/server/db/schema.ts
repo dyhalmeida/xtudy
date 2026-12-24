@@ -114,6 +114,13 @@ export const course = pgTable(
     sourceId: text().notNull(),
     title: text().notNull(),
     url: text().notNull(),
+    /**
+     * When the Learner archived the Course. It leaves the Catalog list and the
+     * module picker but keeps its Lessons, completions and the Modules already
+     * in Journeys. Not the same as `lesson.archived_at`, which marks a Lesson
+     * that left the original platform.
+     */
+    archivedAt: timestamp({ withTimezone: true }),
     ...timestamps,
   },
   (table) => [uniqueIndex().on(table.learnerId, table.sourceId)],

@@ -49,6 +49,11 @@ export type CourseUpdatePreview = {
   courseId: string;
   /** The Course's title in the Catalog, before the re-import. */
   title: string;
+  /**
+   * The Course is archived. Re-importing updates it and it stays archived:
+   * the Learner restores it from the Catalog when they want it back.
+   */
+  archived: boolean;
   changes: CourseChanges;
 };
 
@@ -75,17 +80,18 @@ export async function previewCourseMap(
     learner,
     read.map.course.sourceId,
   );
-  if (existing) {
-    const changes = await previewCourseUpdate(
-      db,
-      learner,
-      now,
-      existing.id,
-      read.map,
-    );
+  const changes = existing
+    ? await previewCourseUpdate(db, learner, now, existing.id, read.map)
+    : null;
+  if (existing && changes) {
     return {
       status: "update_ready",
-      update: { courseId: existing.id, title: existing.title, changes },
+      update: {
+        courseId: existing.id,
+        title: existing.title,
+        archived: existing.archived,
+        changes,
+      },
     };
   }
 

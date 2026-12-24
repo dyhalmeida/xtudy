@@ -1,4 +1,4 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, isNull } from "drizzle-orm";
 import type { Database } from "@/server/db/client";
 import {
   course,
@@ -42,7 +42,12 @@ export async function createDefaultJourney(
       .select({ id: course.id, title: course.title })
       .from(course)
       .where(
-        and(eq(course.id, input.courseId), eq(course.learnerId, learner.id)),
+        and(
+          eq(course.id, input.courseId),
+          eq(course.learnerId, learner.id),
+          // An archived Course takes no new Journey.
+          isNull(course.archivedAt),
+        ),
       );
     if (!found) return { status: "course_not_found" } as const;
 

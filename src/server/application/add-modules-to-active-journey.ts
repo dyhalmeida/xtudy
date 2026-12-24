@@ -1,4 +1,4 @@
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { Database } from "@/server/db/client";
 import {
   course,
@@ -57,6 +57,7 @@ export async function addModulesToActiveJourney(
             inArray(courseModule.id, requested),
             eq(course.id, input.courseId),
             eq(course.learnerId, learner.id),
+            isNull(course.archivedAt),
           ),
         ),
       tx

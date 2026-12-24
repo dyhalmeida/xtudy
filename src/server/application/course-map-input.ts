@@ -42,12 +42,17 @@ export async function findCourseBySourceId(
   db: Database,
   learner: Learner,
   sourceId: string,
-): Promise<{ id: string; title: string } | undefined> {
+): Promise<{ id: string; title: string; archived: boolean } | undefined> {
   const [row] = await db
-    .select({ id: course.id, title: course.title })
+    .select({
+      id: course.id,
+      title: course.title,
+      archivedAt: course.archivedAt,
+    })
     .from(course)
     .where(
       and(eq(course.learnerId, learner.id), eq(course.sourceId, sourceId)),
     );
-  return row;
+  if (!row) return undefined;
+  return { id: row.id, title: row.title, archived: row.archivedAt !== null };
 }
