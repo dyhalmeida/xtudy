@@ -14,7 +14,7 @@ export default function SignInPage({ searchParams }: PageProps<"/entrar">) {
       {/* Decorative: the heading below already names the brand. */}
       <Logo variant="symbol" decorative className="size-14" />
       <h1 className="text-center font-heading font-semibold text-4xl tracking-tight">
-        Entrar no Xtudy
+        Xtudy now and up your XP<span className="text-primary">.</span>
       </h1>
       <Suspense fallback={null}>
         <SignInOptions searchParams={searchParams} />

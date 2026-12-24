@@ -21,7 +21,9 @@ describe("Production server without configuration", () => {
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toContain("text/html");
     expect(html).toMatch(/<html[^>]* lang="pt-BR"/);
-    expect(html).toMatch(/<h1[^>]*>Entrar no Xtudy<\/h1>/);
+    expect(html).toMatch(
+      /<h1[^>]*>Xtudy now and up your XP<span class="text-primary">\.<\/span><\/h1>/,
+    );
     expect(html).toContain("O login não está disponível neste ambiente.");
     expect(html).not.toContain("Entrar com GitHub");
   });
