@@ -1,4 +1,6 @@
 import { and, eq } from "drizzle-orm";
+import type { ICareerLevel } from "@/components/career-level-card/career-level.types";
+import { careerLevelReached } from "@/lib/career-levels";
 import type { Database } from "@/server/db/client";
 import { course, lesson, lessonCompletion } from "@/server/db/schema";
 import { isCatalogId } from "./catalog-ids";
@@ -6,6 +8,7 @@ import type { Learner } from "./learner";
 import { lessonReward } from "./lesson-xp";
 import { FOREIGN_KEY_VIOLATION, hasPostgresCode } from "./postgres-error";
 import { completableStudyDays } from "./study-day";
+import { sumXp } from "./xp-ledger";
 
 export type LessonCompletionInput = {
   lessonId: string;
@@ -20,7 +23,12 @@ export type CompletedLesson = {
 };
 
 export type LessonCompletionResult =
-  | { status: "completed"; completion: CompletedLesson }
+  | {
+      status: "completed";
+      completion: CompletedLesson;
+      /** The Career Level this completion reaches, `null` when it stays put. */
+      levelReached: ICareerLevel | null;
+    }
   /** The Lesson was completed before: nothing changes, no XP is awarded. */
   | { status: "already_completed"; completion: CompletedLesson }
   | { status: "lesson_not_found" }
@@ -76,7 +84,14 @@ export async function completeLesson(
     }
     throw error;
   }
-  if (created) return { status: "completed", completion: created };
+  if (created) {
+    const { totalXp } = await sumXp(db, learner);
+    return {
+      status: "completed",
+      completion: created,
+      levelReached: careerLevelReached(totalXp - created.xp, totalXp),
+    };
+  }
 
   const [existing] = await db
     .select(completionColumns)

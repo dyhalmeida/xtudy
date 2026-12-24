@@ -2,34 +2,43 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { CareerLevelCard } from "@/components/career-level-card/career-level-card";
 import { JourneyProgress } from "@/components/journey-progress/journey-progress";
 import { modulesProgress } from "@/components/phase-list/lesson-progress";
 import { PhaseList } from "@/components/phase-list/phase-list";
 import { buttonVariants } from "@/components/ui/button";
-import { XpAmount } from "@/components/xp-amount/xp-amount";
 import { addDays } from "@/lib/calendar-day";
+import { CAREER_LEVELS } from "@/lib/career-levels";
 import { formatCount } from "@/lib/format-count";
 import type { ActiveJourney } from "@/server/application/read-active-journey";
 import { signOut } from "@/server/auth/actions";
 import { requireSignedIn } from "@/server/auth/session";
-
 import { ConsistencySection } from "./_components/consistency-section";
 import { toJourneyPhases } from "./_components/journey-phases";
+import {
+  LEVEL_REACHED_PARAM,
+  LevelReachedBanner,
+} from "./_components/level-reached";
 import { completeLessonFromJourney } from "./actions";
 import { readLearnerXp } from "./learner-xp";
 
 export const metadata: Metadata = { title: "Jornada · Xtudy" };
 
-export default function Home() {
+export default function Home({ searchParams }: PageProps<"/">) {
   return (
     <Suspense fallback={<p className="text-muted-foreground">Carregando…</p>}>
-      <LearnerHome />
+      <LearnerHome searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function LearnerHome() {
-  const { learner, application } = await requireSignedIn();
+async function LearnerHome({
+  searchParams,
+}: Pick<PageProps<"/">, "searchParams">) {
+  const [query, { learner, application }] = await Promise.all([
+    searchParams,
+    requireSignedIn(),
+  ]);
   const now = new Date();
   const [profile, journey, xp] = await Promise.all([
     application.readProfile(learner, now),
@@ -50,6 +59,11 @@ async function LearnerHome() {
           </button>
         </form>
       </div>
+
+      <LevelReachedBanner
+        param={query[LEVEL_REACHED_PARAM]}
+        totalXp={xp.totalXp}
+      />
 
       <Link
         href="/jornadas"
@@ -126,21 +140,9 @@ function ActiveJourneyView({
             <JourneyProgress {...progress} />
           </div>
 
-          <section
-            aria-labelledby="total-xp-title"
-            className="flex flex-col gap-1 rounded-xl border bg-card p-5"
-          >
-            <h2
-              id="total-xp-title"
-              className="font-medium text-muted-foreground text-xs uppercase tracking-wider"
-            >
-              XP total
-            </h2>
-            <XpAmount
-              value={totalXp}
-              className="font-heading text-3xl tracking-tight"
-            />
-          </section>
+          <div className="rounded-xl border bg-card p-5">
+            <CareerLevelCard levels={CAREER_LEVELS} totalXp={totalXp} />
+          </div>
 
           <section
             aria-labelledby="journey-summary-title"
