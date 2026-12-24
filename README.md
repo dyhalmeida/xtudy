@@ -83,9 +83,54 @@ The schema lives in `src/server/db/schema.ts` and the SQL migrations in `drizzle
 | `pnpm db:generate` | Write a new migration from the changes in the schema                                              |
 | `pnpm db:migrate`  | Apply pending migrations to `DATABASE_URL` (from `.env.local` or `.env.development` when not set) |
 
-To migrate production, run `DATABASE_URL=<production connection string> pnpm db:migrate` before deploying code that needs the change.
+To migrate production, run `DATABASE_URL=<direct connection string> pnpm db:migrate` before deploying code that needs the change. Use Neon's **direct** connection string, not the pooled one (see [Deploying to Vercel and Neon](#deploying-to-vercel-and-neon)).
 
 How to add an operation, a migration and a test is described in [docs/application-layer.md](docs/application-layer.md).
+
+## Deploying to Vercel and Neon
+
+Production runs on Vercel with PostgreSQL 19 on Neon, both in São Paulo. `vercel.json` pins the Vercel Functions to `gru1` (São Paulo), so the region does not depend on a dashboard setting. Follow the steps in order.
+
+1. **Create the Neon project.** In the Neon console, create a project with PostgreSQL 19 and the region **AWS South America (São Paulo)**. Open **Connect** and copy two connection strings for the same database and role:
+   - the **direct** one, with a host like `ep-xxxx.sa-east-1.aws.neon.tech`;
+   - the **pooled** one, with `-pooler` in the host, like `ep-xxxx-pooler.sa-east-1.aws.neon.tech`.
+
+   Keep the `sslmode=require` Neon puts in both.
+
+2. **Create the production GitHub OAuth app.** Follow [Creating the GitHub OAuth app](#creating-the-github-oauth-app) with the production domain Vercel will serve. If you do not have a custom domain yet, use the `*.vercel.app` production address of the project.
+
+3. **Run the first migration with the direct connection string.**
+
+   ```sh
+   DATABASE_URL='<direct connection string>' pnpm db:migrate
+   ```
+
+   Migrations use the direct URL because Neon's pooler is PgBouncer in transaction mode, which does not keep session state between transactions. Schema changes, `pg_dump` and `pg_restore` are meant for direct connections. The app uses the pooled URL because each Vercel Function instance opens its own connections (up to 5 each, see `src/server/db/client.ts`), and the pooler accepts many more clients than a Neon compute accepts direct connections. The app works through the pooler without extra options: Neon's PgBouncer supports protocol-level prepared statements, which is what postgres.js uses.
+
+4. **Import the repository in Vercel.** Create a project from the GitHub repository and keep the detected Next.js settings. Before the first deploy, add the six variables from the [environment table](#environment-variables) to the **Production** environment only, so preview deployments keep running without a database or sign-in:
+   - `DATABASE_URL` is the **pooled** connection string;
+   - `BETTER_AUTH_URL` is the production address, without a trailing slash, the same as the OAuth app's **Homepage URL**;
+   - the other four come from the steps above and from the [allow list](#environment-variables).
+
+   Vercel reads `pnpm-lock.yaml` and installs with pnpm 10. To pin the exact version from `packageManager`, add `ENABLE_EXPERIMENTAL_COREPACK=1` to the project's environment variables.
+
+5. **Deploy and check.**
+   - A listed account signs in with GitHub and lands on the home page.
+   - An account that is not on `ALLOWED_GITHUB_IDS` sees the restricted-access notice and gets no session.
+   - A preview deployment (open a pull request) renders `/entrar` with the "sign-in unavailable" message, and private pages send you there.
+
+6. **Optional: copy the local data to Neon.** The local database runs in the `xtudy-database` compose container, with the user and database from `.env.development`. Restore into a Neon database that is **empty**, and skip step 3 for it: the dump carries the tables and Drizzle's own `drizzle.__drizzle_migrations` table, so Drizzle sees the schema as already migrated. If you ran step 3 first, drop and recreate the Neon database, or add `--clean --if-exists` to `pg_restore`. Both commands use the direct connection string for Neon, and a PostgreSQL 19 client so it is not older than the dump:
+
+   ```sh
+   podman exec xtudy-database sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --format=custom --no-owner --no-privileges' > xtudy.dump
+
+   podman run --rm -i docker.io/library/postgres:19.0 \
+     pg_restore --no-owner --no-privileges --dbname='<direct connection string>' < xtudy.dump
+   ```
+
+   Delete `xtudy.dump` afterwards: it holds your study data and session rows. Then run the step 3 command once. It applies nothing when the dump was current, and applies what is missing when it was not.
+
+7. **Future migrations.** After `pnpm db:generate` and a merged change, run the command from step 3 with the direct URL **before** deploying the code that needs the change.
 
 ## Scripts
 
