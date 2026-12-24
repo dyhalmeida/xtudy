@@ -1,14 +1,20 @@
+import { PlusIcon } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
+import { NoticeBanner } from "@/app/(private)/jornadas/_components/notice-banner";
+import { firstParam } from "@/app/(private)/jornadas/_components/notices";
 import { PurchaseHistory } from "@/components/purchase-history/purchase-history";
 import { RestDayCard } from "@/components/rest-day-card/rest-day-card";
 import { RewardCard } from "@/components/reward-card/reward-card";
+import { buttonVariants } from "@/components/ui/button";
 import { XpBalanceCard } from "@/components/xp-balance-card/xp-balance-card";
 import { CAREER_LEVELS, careerLevelProgress } from "@/lib/career-levels";
 import { requireSignedIn } from "@/server/auth/session";
 
 import { readLearnerXp } from "../learner-xp";
 import { describeRewardLock } from "./_components/describe-reward-lock";
+import { describeStoreNotice } from "./_components/notices";
 import {
   cancelPurchaseFromStore,
   purchaseRestDayFromStore,
@@ -18,7 +24,7 @@ import {
 
 export const metadata: Metadata = { title: "Loja · Xtudy" };
 
-export default function StorePage() {
+export default function StorePage({ searchParams }: PageProps<"/loja">) {
   return (
     <>
       <header className="flex flex-col gap-1">
@@ -31,14 +37,19 @@ export default function StorePage() {
       </header>
 
       <Suspense fallback={<p className="text-muted-foreground">Carregando…</p>}>
-        <LearnerStore />
+        <LearnerStore searchParams={searchParams} />
       </Suspense>
     </>
   );
 }
 
-async function LearnerStore() {
-  const { learner, application } = await requireSignedIn();
+async function LearnerStore({
+  searchParams,
+}: Pick<PageProps<"/loja">, "searchParams">) {
+  const [query, { learner, application }] = await Promise.all([
+    searchParams,
+    requireSignedIn(),
+  ]);
   // The XP the app shell shows too, read once per request, so both agree.
   const [store, { totalXp, xpBalance }] = await Promise.all([
     application.readStore(learner, new Date()),
@@ -48,6 +59,7 @@ async function LearnerStore() {
 
   return (
     <>
+      <NoticeBanner notice={describeStoreNotice(firstParam(query.aviso))} />
       <div className="grid gap-4 md:grid-cols-2">
         <XpBalanceCard
           xpBalance={xpBalance}
@@ -68,9 +80,22 @@ async function LearnerStore() {
       </div>
 
       <section aria-labelledby="rewards-title" className="flex flex-col gap-4">
-        <h2 id="rewards-title" className="font-semibold text-xl">
-          Recompensas
-        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 id="rewards-title" className="font-semibold text-xl">
+            Recompensas
+          </h2>
+          <Link
+            href="/loja/recompensas/nova"
+            className={buttonVariants({
+              variant: "outline",
+              size: "lg",
+              className: "h-11",
+            })}
+          >
+            <PlusIcon aria-hidden="true" />
+            Criar recompensa
+          </Link>
+        </div>
         {store.rewards.length === 0 ? (
           <p className="rounded-xl border border-dashed p-6 text-center text-muted-foreground">
             Nenhuma recompensa na loja.
@@ -87,6 +112,7 @@ async function LearnerStore() {
                     locks: reward.locks.map((lock) => describeRewardLock(lock)),
                   }}
                   xpBalance={xpBalance}
+                  editHref={`/loja/recompensas/${reward.id}`}
                   buyAction={purchaseRewardFromStore.bind(null, reward.id)}
                   className="flex-1"
                 />

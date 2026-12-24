@@ -60,6 +60,16 @@ import {
   renameJourney,
 } from "./manage-journeys";
 import {
+  type CreateRewardResult,
+  createReward,
+  type DeleteRewardResult,
+  deleteReward,
+  type EditableReward,
+  readReward,
+  type UpdateRewardResult,
+  updateReward,
+} from "./manage-rewards";
+import {
   type CourseMapPreviewResult,
   previewCourseMap,
 } from "./preview-course-map";
@@ -90,6 +100,7 @@ import {
 } from "./read-journeys";
 import { readStore, type Store } from "./read-store";
 import { type LearnerXp, readXp } from "./read-xp";
+import type { RewardInput } from "./reward-input";
 import {
   type RestDayScheduleResult,
   scheduleRestDay,
@@ -230,6 +241,26 @@ export type Application = {
     now: Date,
     input: { rewardId: string },
   ) => Promise<RewardPurchaseResult>;
+  createReward: (
+    learner: Learner,
+    now: Date,
+    input: RewardInput,
+  ) => Promise<CreateRewardResult>;
+  updateReward: (
+    learner: Learner,
+    now: Date,
+    input: RewardInput & { rewardId: string },
+  ) => Promise<UpdateRewardResult>;
+  deleteReward: (
+    learner: Learner,
+    now: Date,
+    input: { rewardId: string },
+  ) => Promise<DeleteRewardResult>;
+  readReward: (
+    learner: Learner,
+    now: Date,
+    input: { rewardId: string },
+  ) => Promise<EditableReward | null>;
   cancelPurchase: (
     learner: Learner,
     now: Date,
@@ -298,6 +329,13 @@ export function createApplication(db: Database): Application {
     readStore: (learner, now) => readStore(db, learner, now),
     purchaseReward: (learner, now, input) =>
       purchaseReward(db, learner, now, input),
+    createReward: (learner, now, input) =>
+      createReward(db, learner, now, input),
+    updateReward: (learner, now, input) =>
+      updateReward(db, learner, now, input),
+    deleteReward: (learner, now, input) =>
+      deleteReward(db, learner, now, input),
+    readReward: (learner, now, input) => readReward(db, learner, now, input),
     cancelPurchase: (learner, now, input) =>
       cancelPurchase(db, learner, now, input),
     purchaseRestDay: (learner, now) => purchaseRestDay(db, learner, now),

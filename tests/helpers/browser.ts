@@ -80,7 +80,7 @@ export class Browser {
   async submitFormWith(
     page: string,
     buttonLabel: string,
-    fields: Record<string, string> = {},
+    fields: Record<string, string | string[]> = {},
   ): Promise<Response> {
     const html = await (await this.fetch(page)).text();
     const form = [...html.matchAll(/<form\b[^>]*>([\s\S]*?)<\/form>/g)].find(
@@ -90,19 +90,31 @@ export class Browser {
     );
     if (!form?.[1]) throw new Error(`No form "${buttonLabel}" on ${page}`);
 
-    const values = new Map<string, string>();
+    const values = new Map<string, string[]>();
     for (const [tag] of form[1].matchAll(/<input\b[^>]*>/g)) {
       const name = attributeOf(tag, "name");
       const type = attributeOf(tag, "type") ?? "text";
-      // Hidden fields and text fields travel with the value the page gave.
-      if (name && (type === "hidden" || type === "text")) {
-        values.set(name, attributeOf(tag, "value") ?? "");
+      if (!name) continue;
+      const value = attributeOf(tag, "value") ?? "";
+      // Hidden, text and number fields travel with the value the page gave;
+      // radios and checkboxes only when the page checked them.
+      if (["hidden", "text", "number"].includes(type)) {
+        values.set(name, [value]);
+      } else if (
+        ["radio", "checkbox"].includes(type) &&
+        /\schecked[\s=>/]/.test(tag)
+      ) {
+        values.set(name, [...(values.get(name) ?? []), value]);
       }
     }
-    for (const [name, value] of Object.entries(fields)) values.set(name, value);
+    for (const [name, value] of Object.entries(fields)) {
+      values.set(name, Array.isArray(value) ? value : [value]);
+    }
 
     const body = new FormData();
-    for (const [name, value] of values) body.append(name, value);
+    for (const [name, list] of values) {
+      for (const value of list) body.append(name, value);
+    }
     return this.fetch(page, {
       method: "POST",
       body,
