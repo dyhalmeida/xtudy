@@ -1,10 +1,6 @@
 import { Suspense } from "react";
 
-import {
-  AppNav,
-  AppNavView,
-  type IAppNavItem,
-} from "@/components/app-nav/app-nav";
+import { AppNav, type IAppNavItem } from "@/components/app-nav/app-nav";
 import { XpAmount } from "@/components/xp-amount/xp-amount";
 
 import { readLearnerXp } from "./learner-xp";
@@ -39,18 +35,7 @@ async function LearnerXpBalance() {
 export default function PrivateLayout({ children }: LayoutProps<"/">) {
   return (
     <div className="flex min-h-svh flex-1 flex-col lg:flex-row">
-      {/* The path of a dynamic route is only known at request time. */}
-      <Suspense
-        fallback={
-          <AppNavView
-            items={NAV_ITEMS}
-            xpBalance={<XpBalancePlaceholder />}
-            pathname={null}
-          />
-        }
-      >
-        <AppNav items={NAV_ITEMS} xpBalance={<XpBalance />} />
-      </Suspense>
+      <AppNav items={NAV_ITEMS} xpBalance={<XpBalance />} />
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex items-center justify-between border-b px-4 py-3 lg:hidden">

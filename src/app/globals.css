@@ -3,6 +3,8 @@
 @import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
+/* The Learner collapsed the sidebar; see src/components/app-nav/sidebar-preference.ts. */
+@custom-variant sidebar-collapsed (&:is([data-sidebar="collapsed"] *));
 
 @theme inline {
   --color-background: var(--background);
@@ -170,6 +172,16 @@
     var(--rest-day) 0 1.5px,
     transparent 1.5px 4px
   );
+}
+
+/*
+ * A link of the app navigation. One class instead of ~30 utilities on every
+ * link keeps the navigation small. Once the static shell passes ~12.8 KB,
+ * React sends a finished Suspense boundary after its fallback, and the links
+ * would first show without the current area marked.
+ */
+@utility app-nav-link {
+  @apply flex min-h-14 flex-col items-center justify-center gap-1 font-medium text-xs outline-none transition-colors focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring focus-visible:-outline-offset-2 lg:min-h-11 lg:flex-row lg:justify-start lg:gap-3 lg:whitespace-nowrap lg:rounded-lg lg:px-3 lg:text-sm lg:sidebar-collapsed:justify-center lg:sidebar-collapsed:px-0;
 }
 
 @layer base {
