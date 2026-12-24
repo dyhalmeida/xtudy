@@ -60,14 +60,14 @@ Requirements: Node.js 22, pnpm 10, and Podman (or Docker) with Compose.
 
 Set these in `.env.local`. `DATABASE_URL` already comes from `.env.development` for local development, so you only fill in the other five.
 
-| Variable               | Description                                                                          |
-| ---------------------- | ------------------------------------------------------------------------------------ |
-| `DATABASE_URL`         | PostgreSQL connection string. Local development sets it in `.env.development`.       |
-| `BETTER_AUTH_SECRET`   | At least 32 random characters, used to sign sessions.                                |
-| `BETTER_AUTH_URL`      | Where the app is served from, without a trailing slash: `http://localhost:3000`.     |
-| `GITHUB_CLIENT_ID`     | Client ID of the GitHub OAuth app.                                                   |
-| `GITHUB_CLIENT_SECRET` | Client secret of the GitHub OAuth app.                                               |
-| `ALLOWED_GITHUB_IDS`   | Numeric IDs of the GitHub accounts allowed to sign in, separated by commas.          |
+| Variable               | Description                                                                      |
+| ---------------------- | -------------------------------------------------------------------------------- |
+| `DATABASE_URL`         | PostgreSQL connection string. Local development sets it in `.env.development`.   |
+| `BETTER_AUTH_SECRET`   | At least 32 random characters, used to sign sessions.                            |
+| `BETTER_AUTH_URL`      | Where the app is served from, without a trailing slash: `http://localhost:3000`. |
+| `GITHUB_CLIENT_ID`     | Client ID of the GitHub OAuth app.                                               |
+| `GITHUB_CLIENT_SECRET` | Client secret of the GitHub OAuth app.                                           |
+| `ALLOWED_GITHUB_IDS`   | Numeric IDs of the GitHub accounts allowed to sign in, separated by commas.      |
 
 Generate the secret with:
 
