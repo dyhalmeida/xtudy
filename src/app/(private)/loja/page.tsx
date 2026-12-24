@@ -1,12 +1,10 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-
-import { careerLevelProgress } from "@/components/career-level-card/career-level-progress";
 import { PurchaseHistory } from "@/components/purchase-history/purchase-history";
 import { RestDayCard } from "@/components/rest-day-card/rest-day-card";
 import { RewardCard } from "@/components/reward-card/reward-card";
 import { XpBalanceCard } from "@/components/xp-balance-card/xp-balance-card";
-import { CAREER_LEVELS } from "@/lib/career-levels";
+import { CAREER_LEVELS, careerLevelProgress } from "@/lib/career-levels";
 import { requireSignedIn } from "@/server/auth/session";
 
 import { readLearnerXp } from "../learner-xp";

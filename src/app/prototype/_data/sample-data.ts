@@ -5,7 +5,6 @@
  * real areas exist.
  */
 
-import { careerLevelProgress } from "@/components/career-level-card/career-level-progress";
 import type { IConsistencyDay } from "@/components/consistency-panel/consistency-panel.types";
 import type { ICatalogCourse } from "@/components/course-card/catalog.types";
 import type {
@@ -17,7 +16,10 @@ import type {
 import type { IPurchase } from "@/components/purchase-history/purchase.types";
 import type { IReward } from "@/components/reward-card/reward.types";
 import { addDays } from "@/lib/calendar-day";
-import { CAREER_LEVELS as SPEC_CAREER_LEVELS } from "@/lib/career-levels";
+import {
+  careerLevelProgress,
+  CAREER_LEVELS as SPEC_CAREER_LEVELS,
+} from "@/lib/career-levels";
 
 /** A Wednesday. Fixed, so the prototype renders the same on every visit. */
 export const TODAY = "2026-12-23";

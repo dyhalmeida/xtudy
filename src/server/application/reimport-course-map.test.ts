@@ -790,3 +790,46 @@ function countingWrites(db: Database, writes: string[]): Database {
     },
   });
 }
+
+describe("the default Journey of a Course with Modules outside its sections", () => {
+  it("puts each sectionless Module in a Phase of its own, in Course order, and loses none", async () => {
+    const learner = await registerLearner(connection.db);
+    const { courseId, ids } = await importMap(learner);
+    await complete(learner, ids, ["Checklist da noite"]);
+
+    // A complete map without sections: "Primeira noite de observação" leaves
+    // the source but keeps its Archived Lessons and its section, while the
+    // two Modules that remain lose theirs.
+    const flat = fictionalCourseMap();
+    flat.modules = flat.modules.filter((item) => item.sourceId !== "mod-night");
+    delete flat.sections;
+    await reimport(learner, flat);
+    expect(
+      (await outlineOf(learner, courseId)).map((row) => row.module),
+    ).toEqual([
+      "- › Olhando para o céu",
+      "- › Ferramentas do observador",
+      "Prática › Primeira noite de observação (arquivado)",
+    ]);
+
+    await app.createDefaultJourney(learner, now, { courseId });
+
+    const journey = await app.readActiveJourney(learner, now);
+    expect(
+      journey?.phases.map((item) => ({
+        title: item.title,
+        modules: item.modules.map((module) => module.title),
+      })),
+    ).toEqual([
+      { title: "Olhando para o céu", modules: ["Olhando para o céu"] },
+      {
+        title: "Ferramentas do observador",
+        modules: ["Ferramentas do observador"],
+      },
+      {
+        title: "Prática",
+        modules: ["Primeira noite de observação"],
+      },
+    ]);
+  });
+});

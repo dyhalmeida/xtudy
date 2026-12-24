@@ -1,6 +1,5 @@
 import { and, eq } from "drizzle-orm";
-import type { ICareerLevel } from "@/components/career-level-card/career-level.types";
-import { careerLevelReached } from "@/lib/career-levels";
+import { careerLevelReached, type ICareerLevel } from "@/lib/career-levels";
 import type { Database } from "@/server/db/client";
 import { course, lesson, lessonCompletion } from "@/server/db/schema";
 import { isCatalogId } from "./catalog-ids";

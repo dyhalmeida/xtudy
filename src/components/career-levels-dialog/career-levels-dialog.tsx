@@ -2,8 +2,6 @@
 
 import { cn } from "cn";
 import { CheckIcon, ChevronRightIcon } from "lucide-react";
-import type { ICareerLevel } from "@/components/career-level-card/career-level.types";
-import { careerLevelProgress } from "@/components/career-level-card/career-level-progress";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -14,6 +12,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { XpAmount } from "@/components/xp-amount/xp-amount";
+import { careerLevelProgress, type ICareerLevel } from "@/lib/career-levels";
 import { formatStudyTime } from "@/lib/format-study-time";
 import { formatXp } from "@/lib/format-xp";
 
