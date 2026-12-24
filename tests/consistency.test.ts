@@ -131,11 +131,11 @@ describe("Consistency Panel on the Journey", () => {
     expect(html).toContain('data-level="1"');
   });
 
-  it("offers the full year on demand and leaves the Rest Days stock out", async () => {
+  it("offers the full year on demand and shows the Rest Days in stock", async () => {
     const html = await homeTextOf(gabiBrowser);
 
     expect(html).toContain("Ver ano inteiro");
-    expect(html).not.toContain("Descanso");
+    expect(html).toMatch(/Descanso<\/dt><dd[^>]*>0 de 2/);
   });
 
   it("shows another Learner an empty panel and no Streak", async () => {

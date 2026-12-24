@@ -3,6 +3,10 @@
 import { refresh } from "next/cache";
 
 import type { TPurchaseCancellationState } from "@/components/purchase-history/purchase.types";
+import type {
+  TRestDayPurchaseState,
+  TRestDayScheduleState,
+} from "@/components/rest-day-card/rest-day.types";
 import type { TRewardPurchaseState } from "@/components/reward-card/reward.types";
 import { requireSignedIn } from "@/server/auth/session";
 
@@ -50,4 +54,47 @@ export async function cancelPurchaseFromStore(
   // The XP Balance and the history change, or the page was out of date.
   refresh();
   return { status: result.status };
+}
+
+/**
+ * Buys a Rest Day from its card. The server checks the stock and the XP
+ * Balance again, whatever the card showed.
+ */
+export async function purchaseRestDayFromStore(
+  _state: TRestDayPurchaseState,
+  _formData: FormData,
+): Promise<TRestDayPurchaseState> {
+  const { learner, application } = await requireSignedIn();
+  const result = await application.purchaseRestDay(learner, new Date());
+
+  // The XP Balance, the stock and the history change, or the page was out
+  // of date.
+  refresh();
+  switch (result.status) {
+    case "purchased":
+      return { status: "purchased" };
+    case "insufficient_xp":
+      return { status: "insufficient_xp", missingXp: result.missingXp };
+    default:
+      return result;
+  }
+}
+
+/**
+ * Schedules a Rest Day in stock for the form's `day`, and says why when it
+ * cannot, such as another Rest Day within 7 days.
+ */
+export async function scheduleRestDayFromStore(
+  _state: TRestDayScheduleState,
+  formData: FormData,
+): Promise<TRestDayScheduleState> {
+  const { learner, application } = await requireSignedIn();
+  const day = formData.get("day");
+  const result = await application.scheduleRestDay(learner, new Date(), {
+    day: typeof day === "string" ? day : "",
+  });
+
+  // The scheduled days change, or the page was out of date.
+  refresh();
+  return result.status === "day_in_past" ? { status: "day_in_past" } : result;
 }
