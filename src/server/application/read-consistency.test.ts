@@ -5,6 +5,7 @@ import {
   generateCourseMap,
 } from "../../../tests/helpers/course-maps";
 import { registerLearner } from "../../../tests/helpers/learners";
+import { completeVideos } from "../../../tests/helpers/study";
 import { createApplication } from "./application";
 import type { Learner } from "./learner";
 
@@ -97,6 +98,8 @@ describe("readConsistency", () => {
       days: [],
       currentStreak: 0,
       bestStreak: 0,
+      restDaysInStock: 0,
+      restDayStockLimit: 2,
     });
   });
 
@@ -338,5 +341,161 @@ describe("readConsistency", () => {
 
     expect(seen.days).toEqual([]);
     expect(seen.currentStreak).toBe(0);
+  });
+});
+
+describe("readConsistency with Rest Days", () => {
+  /** Logs `minutes` of video for a Study Day, as the Learner would at `now`. */
+  function study(learner: Learner, studyDay: string, now: Date, minutes = 10) {
+    return completeVideos(app, learner, now, { minutes: [minutes], studyDay });
+  }
+
+  /**
+   * A Learner who studied on Sunday 20 and Monday 21 Dec 2026, and on Monday
+   * bought a Rest Day and scheduled it for `restDay`.
+   */
+  async function learnerResting(restDay: string): Promise<Learner> {
+    const learner = await registerLearner(connection.db);
+    const monday = noonOf("2026-12-21");
+    await study(learner, "2026-12-20", monday, 500);
+    await study(learner, "2026-12-21", monday);
+    const bought = await app.purchaseRestDay(learner, monday);
+    if (bought.status !== "purchased") throw new Error(bought.status);
+    const scheduled = await app.scheduleRestDay(learner, monday, {
+      day: restDay,
+    });
+    if (scheduled.status !== "scheduled") throw new Error(scheduled.status);
+    return learner;
+  }
+
+  it("keeps the Streak over a Rest Day without adding the day to it", async () => {
+    const learner = await learnerResting("2026-12-22");
+    const wednesday = noonOf("2026-12-23");
+
+    // Without the Rest Day, Tuesday would have ended the run.
+    const beforeStudying = await app.readConsistency(learner, wednesday);
+    expect(beforeStudying.currentStreak).toBe(2);
+    expect(beforeStudying.bestStreak).toBe(2);
+
+    await study(learner, "2026-12-23", wednesday);
+    const afterStudying = await app.readConsistency(learner, wednesday);
+    expect(afterStudying.currentStreak).toBe(3);
+    expect(afterStudying.bestStreak).toBe(3);
+  });
+
+  it("marks past and scheduled Rest Days on the Consistency Panel", async () => {
+    const learner = await learnerResting("2026-12-22");
+    const monday = noonOf("2026-12-21");
+    expect(await app.purchaseRestDay(learner, monday)).toMatchObject({
+      status: "purchased",
+    });
+    expect(
+      await app.scheduleRestDay(learner, monday, { day: "2026-12-29" }),
+    ).toEqual({ status: "scheduled", day: "2026-12-29" });
+
+    const { days, restDaysInStock } = await app.readConsistency(
+      learner,
+      noonOf("2026-12-23"),
+    );
+
+    expect(days).toEqual([
+      expect.objectContaining({ date: "2026-12-20", isStudyDay: true }),
+      expect.objectContaining({ date: "2026-12-21", isStudyDay: true }),
+      {
+        date: "2026-12-22",
+        studyMinutes: 0,
+        isStudyDay: false,
+        isRestDay: true,
+      },
+      {
+        date: "2026-12-29",
+        studyMinutes: 0,
+        isStudyDay: false,
+        isRestDay: true,
+      },
+    ]);
+    expect(restDaysInStock).toBe(2);
+  });
+
+  it("keeps a used Rest Day on the panel and in the Streak", async () => {
+    const learner = await learnerResting("2026-12-22");
+    const wednesday = noonOf("2026-12-23");
+    await study(learner, "2026-12-23", wednesday);
+    const thursday = noonOf("2026-12-24");
+    await study(learner, "2026-12-24", thursday);
+
+    const consistency = await app.readConsistency(learner, thursday);
+
+    expect(consistency.currentStreak).toBe(4);
+    expect(consistency.restDaysInStock).toBe(0);
+    expect(consistency.days).toContainEqual(
+      expect.objectContaining({ date: "2026-12-22", isRestDay: true }),
+    );
+  });
+
+  it("turns a Rest Day into a Study Day when the Learner studies on it", async () => {
+    const learner = await learnerResting("2026-12-22");
+    const tuesday = noonOf("2026-12-22");
+
+    await study(learner, "2026-12-22", tuesday, 30);
+
+    const consistency = await app.readConsistency(learner, tuesday);
+    expect(consistency.days.at(-1)).toEqual({
+      date: "2026-12-22",
+      studyMinutes: 30,
+      isStudyDay: true,
+      isRestDay: false,
+    });
+    expect(consistency.currentStreak).toBe(3);
+    expect(consistency.restDaysInStock).toBe(1);
+  });
+
+  it("turns a Rest Day into a Study Day when a completion is logged for it the next day", async () => {
+    const learner = await learnerResting("2026-12-22");
+    const wednesday = noonOf("2026-12-23");
+
+    await study(learner, "2026-12-22", wednesday);
+
+    const consistency = await app.readConsistency(learner, wednesday);
+    expect(consistency.days.at(-1)).toMatchObject({
+      date: "2026-12-22",
+      isStudyDay: true,
+      isRestDay: false,
+    });
+    expect(consistency.currentStreak).toBe(3);
+  });
+
+  it("stops protecting the Streak once the Rest Day is cancelled", async () => {
+    const learner = await learnerResting("2026-12-22");
+    const monday = noonOf("2026-12-21");
+    const [restDay] = (await app.readStore(learner, monday)).purchases;
+    await app.cancelPurchase(learner, monday, {
+      purchaseId: restDay?.id ?? "",
+    });
+
+    const consistency = await app.readConsistency(
+      learner,
+      noonOf("2026-12-23"),
+    );
+
+    expect(consistency.currentStreak).toBe(0);
+    expect(consistency.days.map((day) => day.date)).toEqual([
+      "2026-12-20",
+      "2026-12-21",
+    ]);
+  });
+
+  it("does not let another Learner's Rest Day protect a Streak", async () => {
+    await learnerResting("2026-12-22");
+    const learner = await registerLearner(connection.db);
+    await study(learner, "2026-12-21", noonOf("2026-12-21"));
+
+    const consistency = await app.readConsistency(
+      learner,
+      noonOf("2026-12-23"),
+    );
+
+    expect(consistency.currentStreak).toBe(0);
+    expect(consistency.days).toHaveLength(1);
   });
 });

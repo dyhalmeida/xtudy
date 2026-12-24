@@ -3,9 +3,15 @@ import type { Database } from "@/server/db/client";
 import { purchase, reward } from "@/server/db/schema";
 import type { Learner } from "./learner";
 import { toPurchaseRecord } from "./purchase-ledger";
+import {
+  type RestDays,
+  readOwnedRestDays,
+  summarizeRestDays,
+} from "./rest-days";
 import { checkRewardLocks, type RewardLockStatus } from "./reward-locks";
 import { seedStarterRewards } from "./starter-rewards";
 import { readStudyToday } from "./store-day";
+import { studyDayOf } from "./study-day";
 import { type LearnerXp, sumXp } from "./xp-ledger";
 
 export type RewardIcon = (typeof reward.icon.enumValues)[number];
@@ -47,14 +53,15 @@ export type Store = LearnerXp & {
   studyTimeSecondsToday: number;
   /** Cheapest first. */
   rewards: StoreReward[];
+  restDays: RestDays;
   /** The Purchase history, newest first, cancellations included. */
   purchases: PurchaseRecord[];
 };
 
 /**
  * Everything the Store shows: the XP Balance, each Reward with what still
- * stands between the Learner and buying it, and the Purchase history. The
- * first visit gives the Learner the starter Rewards.
+ * stands between the Learner and buying it, the Rest Days in stock and the
+ * Purchase history. The first visit gives the Learner the starter Rewards.
  */
 export async function readStore(
   db: Database,
@@ -63,7 +70,7 @@ export async function readStore(
 ): Promise<Store> {
   await seedStarterRewards(db, learner, now);
 
-  const [xp, today, rewards, purchases] = await Promise.all([
+  const [xp, today, rewards, purchases, restDays] = await Promise.all([
     sumXp(db, learner),
     readStudyToday(db, learner, now),
     db
@@ -83,6 +90,7 @@ export async function readStore(
       .from(purchase)
       .where(eq(purchase.learnerId, learner.id))
       .orderBy(desc(purchase.purchasedAt), desc(purchase.id)),
+    readOwnedRestDays(db, learner, studyDayOf(now)),
   ]);
 
   return {
@@ -99,6 +107,7 @@ export async function readStore(
         canBuy: missingXp === 0 && locks.every((lock) => lock.isMet),
       };
     }),
+    restDays: summarizeRestDays(restDays),
     purchases: purchases.map((item) => toPurchaseRecord(item, today.day)),
   };
 }

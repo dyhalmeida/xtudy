@@ -16,6 +16,8 @@ export type TPurchaseCancellationState =
   /** The day the Purchase was made is over. */
   | { status: "cancellation_closed" }
   | { status: "already_cancelled" }
+  /** A Rest Day whose day went by without study. */
+  | { status: "rest_day_used" }
   | { status: "purchase_not_found" }
   | { status: "failed" };
 

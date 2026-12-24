@@ -29,14 +29,25 @@ export function ConsistencySection() {
 
 async function LearnerConsistency() {
   const { learner, application } = await requireSignedIn();
-  const { today, days, currentStreak, bestStreak } =
-    await application.readConsistency(learner, new Date());
+  const {
+    today,
+    days,
+    currentStreak,
+    bestStreak,
+    restDaysInStock,
+    restDayStockLimit,
+  } = await application.readConsistency(learner, new Date());
 
   return (
     <ConsistencyFrame
       action={<ConsistencyYearDialog days={days} today={today} />}
     >
-      <StreakSummary currentStreak={currentStreak} bestStreak={bestStreak} />
+      <StreakSummary
+        currentStreak={currentStreak}
+        bestStreak={bestStreak}
+        restDaysInStock={restDaysInStock}
+        restDayStockLimit={restDayStockLimit}
+      />
       <ConsistencyPanel days={days} today={today} weeks={RECENT_WEEKS} />
     </ConsistencyFrame>
   );

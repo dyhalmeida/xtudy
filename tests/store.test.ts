@@ -108,6 +108,15 @@ describe("Store page", () => {
     expect(html).toContain("Nenhuma compra ainda.");
   });
 
+  it("offers Rest Days with the stock and a day to schedule from today on", async () => {
+    const html = await storeTextOf(hugoBrowser);
+    const today = studyDayOf(new Date());
+
+    expect(html).toContain("Dia de descanso");
+    expect(html).toMatch(/0 de 2[\s\S]*?no estoque/);
+    expect(html).toMatch(new RegExp(`type="date"[^>]*min="${today}"`));
+  });
+
   it("shows the XP Balance after Purchases, with Total XP untouched, and the history", async () => {
     const html = await storeTextOf(gabiBrowser);
 

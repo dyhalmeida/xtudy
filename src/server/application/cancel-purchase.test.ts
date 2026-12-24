@@ -130,3 +130,66 @@ describe("cancelPurchase", () => {
     });
   });
 });
+
+describe("cancelPurchase of a Rest Day", () => {
+  /** A Learner who bought a Rest Day at `now` and scheduled it for `day`. */
+  async function learnerWhoScheduledRestDay(
+    now: Date,
+    day: string | null,
+  ): Promise<{ learner: Learner; purchaseId: string }> {
+    const learner = await registerLearner(connection.db);
+    await completeVideos(app, learner, now, {
+      minutes: [300],
+      studyDay: addDays(studyDayOf(now), -1),
+    });
+    const bought = await app.purchaseRestDay(learner, now);
+    if (bought.status !== "purchased") throw new Error(bought.status);
+    if (day !== null) {
+      const scheduled = await app.scheduleRestDay(learner, now, { day });
+      if (scheduled.status !== "scheduled") throw new Error(scheduled.status);
+    }
+    return { learner, purchaseId: bought.purchase.id };
+  }
+
+  it("refunds an unused Rest Day on the day it was bought and drops its schedule", async () => {
+    const { learner, purchaseId } = await learnerWhoScheduledRestDay(
+      wednesday,
+      "2026-12-23",
+    );
+
+    expect(
+      await app.cancelPurchase(learner, lateWednesday, { purchaseId }),
+    ).toEqual({ status: "cancelled", refundedXp: 240, xpBalance: 300 });
+    expect(
+      (await app.readStore(learner, lateWednesday)).restDays,
+    ).toMatchObject({ inStock: 0, readyToSchedule: 0, scheduledDays: [] });
+    const consistency = await app.readConsistency(learner, lateWednesday);
+    expect(consistency.days.some((day) => day.isRestDay)).toBe(false);
+  });
+
+  it("refuses once the day it was bought ends, even when it is unused", async () => {
+    const { learner, purchaseId } = await learnerWhoScheduledRestDay(
+      wednesday,
+      "2026-12-31",
+    );
+
+    expect(await app.cancelPurchase(learner, thursday, { purchaseId })).toEqual(
+      { status: "cancellation_closed" },
+    );
+    expect((await app.readStore(learner, thursday)).restDays.inStock).toBe(1);
+    expect((await app.readXp(learner, thursday)).xpBalance).toBe(60);
+  });
+
+  it("refuses a used Rest Day", async () => {
+    const { learner, purchaseId } = await learnerWhoScheduledRestDay(
+      wednesday,
+      "2026-12-23",
+    );
+    const friday = new Date("2026-12-25T15:00:00Z");
+
+    expect(await app.cancelPurchase(learner, friday, { purchaseId })).toEqual({
+      status: "rest_day_used",
+    });
+    expect((await app.readXp(learner, friday)).xpBalance).toBe(60);
+  });
+});

@@ -364,8 +364,8 @@ export const reward = pgTable(
   ],
 );
 
-/** What a Purchase bought. Rest Days join in a later ticket. */
-export const purchaseKind = pgEnum("purchase_kind", ["reward"]);
+/** What a Purchase bought: a Reward or a Rest Day. */
+export const purchaseKind = pgEnum("purchase_kind", ["reward", "rest_day"]);
 
 export const purchase = pgTable(
   "purchase",
@@ -385,10 +385,22 @@ export const purchase = pgTable(
     /** The calendar day in São Paulo it was made, the only day to cancel it. */
     purchaseDay: date({ mode: "string" }).notNull(),
     cancelledAt: timestamp({ withTimezone: true }),
+    /**
+     * The calendar day in São Paulo a Rest Day is scheduled for, or null while
+     * it waits in stock. Once that day is a Study Day, the Rest Day is back in
+     * stock and can be scheduled again: see docs/adr/0007.
+     */
+    scheduledDay: date({ mode: "string" }),
   },
   (table) => [
     index().on(table.learnerId, table.purchasedAt),
     index().on(table.rewardId),
     check("purchase_price_paid_positive", sql`${table.pricePaidXp} >= 1`),
+    // Written against 'reward' because a value added to an enum cannot be
+    // used in the transaction that adds it, and migrations run in one.
+    check(
+      "purchase_only_rest_days_are_scheduled",
+      sql`${table.kind} <> 'reward' or ${table.scheduledDay} is null`,
+    ),
   ],
 );

@@ -3,6 +3,7 @@ import { Suspense } from "react";
 
 import { careerLevelProgress } from "@/components/career-level-card/career-level-progress";
 import { PurchaseHistory } from "@/components/purchase-history/purchase-history";
+import { RestDayCard } from "@/components/rest-day-card/rest-day-card";
 import { RewardCard } from "@/components/reward-card/reward-card";
 import { XpBalanceCard } from "@/components/xp-balance-card/xp-balance-card";
 import { CAREER_LEVELS } from "@/lib/career-levels";
@@ -10,7 +11,12 @@ import { requireSignedIn } from "@/server/auth/session";
 
 import { readLearnerXp } from "../learner-xp";
 import { describeRewardLock } from "./_components/describe-reward-lock";
-import { cancelPurchaseFromStore, purchaseRewardFromStore } from "./actions";
+import {
+  cancelPurchaseFromStore,
+  purchaseRestDayFromStore,
+  purchaseRewardFromStore,
+  scheduleRestDayFromStore,
+} from "./actions";
 
 export const metadata: Metadata = { title: "Loja · Xtudy" };
 
@@ -22,7 +28,7 @@ export default function StorePage() {
           Loja
         </h1>
         <p className="text-muted-foreground">
-          Troque o seu saldo por recompensas da vida real.
+          Troque o seu saldo por recompensas da vida real e dias de descanso.
         </p>
       </header>
 
@@ -44,12 +50,24 @@ async function LearnerStore() {
 
   return (
     <>
-      <XpBalanceCard
-        xpBalance={xpBalance}
-        totalXp={totalXp}
-        careerLevelName={careerLevel.name}
-        className="md:max-w-md"
-      />
+      <div className="grid gap-4 md:grid-cols-2">
+        <XpBalanceCard
+          xpBalance={xpBalance}
+          totalXp={totalXp}
+          careerLevelName={careerLevel.name}
+        />
+        <RestDayCard
+          priceXp={store.restDays.priceXp}
+          inStock={store.restDays.inStock}
+          stockLimit={store.restDays.stockLimit}
+          scheduled={store.restDays.scheduledDays}
+          readyToSchedule={store.restDays.readyToSchedule}
+          xpBalance={xpBalance}
+          today={store.today}
+          buyAction={purchaseRestDayFromStore}
+          scheduleAction={scheduleRestDayFromStore}
+        />
+      </div>
 
       <section aria-labelledby="rewards-title" className="flex flex-col gap-4">
         <h2 id="rewards-title" className="font-semibold text-xl">
