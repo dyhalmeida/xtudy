@@ -100,6 +100,8 @@ async function updateCourse(
   map: CourseMap,
 ): Promise<CourseMapImportResult> {
   const applied = await applyCourseUpdate(db, learner, now, existing.id, map);
+  // The Course was deleted after the preview.
+  if (!applied) return { status: "preview_outdated" };
   // An archived Course stays archived and out of the module picker, so its new
   // Modules are not offered to the Journey. They are in the Catalog for when
   // the Learner restores it.

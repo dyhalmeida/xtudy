@@ -80,14 +80,10 @@ export async function previewCourseMap(
     learner,
     read.map.course.sourceId,
   );
-  if (existing) {
-    const changes = await previewCourseUpdate(
-      db,
-      learner,
-      now,
-      existing.id,
-      read.map,
-    );
+  const changes = existing
+    ? await previewCourseUpdate(db, learner, now, existing.id, read.map)
+    : null;
+  if (existing && changes) {
     return {
       status: "update_ready",
       update: {
