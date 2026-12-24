@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 
 import { BackLink } from "@/app/(private)/catalogo/_components/back-link";
 import { RewardForm } from "@/components/reward-form/reward-form";
@@ -21,20 +20,18 @@ export default function NewRewardPage() {
           Defina o que você se concede e quanto XP isso custa.
         </p>
       </header>
-      <Suspense fallback={null}>
-        <RewardForm
-          action={createRewardFromStore}
-          initialValues={{
-            name: "",
-            icon: "",
-            priceXp: "",
-            minStudyMinutes: "",
-            weekdays: [],
-          }}
-          limits={REWARD_FORM_LIMITS}
-          submitLabel="Criar recompensa"
-        />
-      </Suspense>
+      <RewardForm
+        action={createRewardFromStore}
+        initialValues={{
+          name: "",
+          icon: "",
+          priceXp: "",
+          minStudyMinutes: "",
+          weekdays: [],
+        }}
+        limits={REWARD_FORM_LIMITS}
+        submitLabel="Criar recompensa"
+      />
     </>
   );
 }

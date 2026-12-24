@@ -22,9 +22,12 @@ function text(formData: FormData, name: string): string {
   return typeof value === "string" ? value : "";
 }
 
+const WHOLE_NUMBER = /^\d{1,15}$/;
+
 /** A whole number written with digits only, or NaN for anything else. */
 function wholeNumber(value: string): number {
-  return /^\d{1,15}$/.test(value.trim()) ? Number(value.trim()) : Number.NaN;
+  const trimmed = value.trim();
+  return WHOLE_NUMBER.test(trimmed) ? Number(trimmed) : Number.NaN;
 }
 
 /**
@@ -38,14 +41,15 @@ export function readRewardForm(formData: FormData): {
 } {
   const weekdays = formData
     .getAll("weekdays")
-    .filter((value): value is string => typeof value === "string");
+    .filter((value): value is string => typeof value === "string")
+    .map(wholeNumber);
   const minutes = text(formData, "minStudyMinutes").trim();
   const values: IRewardFormValues = {
     name: text(formData, "name"),
     icon: text(formData, "icon"),
     priceXp: text(formData, "priceXp"),
     minStudyMinutes: minutes,
-    weekdays: weekdays.map(wholeNumber).filter(Number.isFinite),
+    weekdays: weekdays.filter(Number.isFinite),
   };
   return {
     values,
@@ -54,7 +58,7 @@ export function readRewardForm(formData: FormData): {
       icon: values.icon,
       priceXp: wholeNumber(values.priceXp),
       minStudyMinutesToday: minutes === "" ? null : wholeNumber(minutes),
-      allowedWeekdays: weekdays.length === 0 ? null : weekdays.map(wholeNumber),
+      allowedWeekdays: weekdays.length === 0 ? null : weekdays,
     },
   };
 }
