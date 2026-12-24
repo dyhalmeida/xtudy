@@ -19,7 +19,7 @@
     "course-map:check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-course-map.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "prepare": "lefthook install"
+    "prepare": "lefthook install || echo 'lefthook install skipped (no Git repository)'"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",
