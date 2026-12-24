@@ -100,7 +100,7 @@ describe("PhaseList", () => {
     expect(within(current).getByText("Concluída em 22 de dez.")).toBeVisible();
   });
 
-  it("lists no Lessons for a collapsed Module, only its totals and a link", () => {
+  it("lists no Lessons for a collapsed Module, only its totals", () => {
     const phases: IJourneyPhase[] = [
       {
         id: "p",
@@ -117,7 +117,6 @@ describe("PhaseList", () => {
               completedLessons: 3,
               totalMinutes: 75,
               completedMinutes: 20,
-              href: "/catalogo/cursos/c/modulos/m",
             },
           },
         ],
@@ -128,9 +127,7 @@ describe("PhaseList", () => {
 
     const phase = screen.getByRole("group", { name: /Fase 1/ });
     expect(phase).toHaveTextContent("3 de 12 aulas · 20 min de 1h15");
-    expect(
-      within(phase).getByRole("link", { name: /Ver as aulas do módulo/ }),
-    ).toHaveAttribute("href", "/catalogo/cursos/c/modulos/m");
+    expect(within(phase).queryByRole("link")).toBeNull();
     expect(within(phase).queryByRole("listitem")).toBeNull();
   });
 });

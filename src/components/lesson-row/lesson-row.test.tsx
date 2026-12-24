@@ -44,7 +44,10 @@ describe("LessonRow", () => {
 
   it("keeps the completion control apart from the link, and completes nothing on its own", async () => {
     const action = vi.fn(
-      async (): Promise<TLessonCompletionState> => ({ status: "completed" }),
+      async (): Promise<TLessonCompletionState> => ({
+        status: "completed",
+        completedOn: "2026-12-23",
+      }),
     );
     render(
       <LessonRow

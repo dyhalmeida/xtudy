@@ -79,7 +79,11 @@ import {
   type RestDayPurchaseResult,
 } from "./purchase-rest-day";
 import { purchaseReward, type RewardPurchaseResult } from "./purchase-reward";
-import { type ActiveJourney, readActiveJourney } from "./read-active-journey";
+import {
+  type ActiveJourney,
+  type JourneyModule,
+  readActiveJourney,
+} from "./read-active-journey";
 import {
   type ArchivedCourse,
   type CatalogCourse,
@@ -98,6 +102,7 @@ import {
   listJourneys,
   readJourney,
 } from "./read-journeys";
+import { readPhaseLessons } from "./read-phase-lessons";
 import { readStore, type Store } from "./read-store";
 import { type LearnerXp, readXp } from "./read-xp";
 import type { RewardInput } from "./reward-input";
@@ -162,6 +167,11 @@ export type Application = {
     learner: Learner,
     now: Date,
   ) => Promise<ActiveJourney | null>;
+  readPhaseLessons: (
+    learner: Learner,
+    now: Date,
+    input: { phaseId: string },
+  ) => Promise<JourneyModule[] | null>;
   createJourney: (
     learner: Learner,
     now: Date,
@@ -304,6 +314,8 @@ export function createApplication(db: Database): Application {
     createDefaultJourney: (learner, now, input) =>
       createDefaultJourney(db, learner, now, input),
     readActiveJourney: (learner, now) => readActiveJourney(db, learner, now),
+    readPhaseLessons: (learner, now, input) =>
+      readPhaseLessons(db, learner, now, input),
     createJourney: (learner, now, input) =>
       createJourney(db, learner, now, input),
     listJourneys: (learner, now) => listJourneys(db, learner, now),

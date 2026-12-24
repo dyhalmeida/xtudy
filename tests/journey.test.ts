@@ -67,6 +67,14 @@ describe("Home screen", () => {
     return { id: row?.id ?? "" };
   }
 
+  async function phaseIdsOf(account: GitHubAccount): Promise<string[]> {
+    const active = await app.readActiveJourney(
+      await learnerOf(account),
+      new Date(),
+    );
+    return active?.phases.map((phase) => phase.id) ?? [];
+  }
+
   async function startFictionalJourney(owner: { id: string }) {
     const imported = await app.importCourseMap(owner, new Date(), {
       content: fictionalCourseMapContent(),
@@ -145,14 +153,90 @@ describe("Home screen", () => {
     expect(html).not.toContain("Você ainda não tem uma jornada");
   });
 
-  it("lists the Lessons of the current Phase only and links to the other Modules", async () => {
+  it("lists the Lessons of the current Phase only, and says where the other Phases load theirs from", async () => {
     const html = await (await doraBrowser.fetch("/")).text();
+    const [, second] = await phaseIdsOf(dora);
 
     expect(html).toContain("Primeira noite de observação");
     expect(html).not.toContain("Checklist da noite");
-    expect(html).toMatch(
-      /href="\/catalogo\/cursos\/[0-9a-f-]+\/modulos\/[0-9a-f-]+"/,
+    expect(html).toContain(`/api/jornada-ativa/fases/${second}/aulas`);
+    expect(html).not.toMatch(/href="\/catalogo\/cursos\//);
+  });
+
+  it("loads the Lessons of a Phase that is not the current one when asked", async () => {
+    const [, second] = await phaseIdsOf(dora);
+
+    const response = await doraBrowser.fetch(
+      `/api/jornada-ativa/fases/${second}/aulas`,
     );
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toContain("no-store");
+    expect(body).toEqual({
+      modules: [
+        expect.objectContaining({
+          title: "Primeira noite de observação",
+          courseTitle: "Curso Fictício de Astronomia de Bolso",
+          lessons: [
+            expect.objectContaining({
+              title: "Checklist da noite",
+              type: "video",
+              durationMinutes: 10,
+              xp: 10,
+              completedOn: null,
+              archived: false,
+            }),
+            expect.objectContaining({ type: "quiz", completedOn: null }),
+          ],
+        }),
+      ],
+    });
+    expect(body.modules[0]).not.toHaveProperty("collapsed");
+  });
+
+  it("loads a Phase whose Lessons are all completed, with their completions", async () => {
+    const [first] = await phaseIdsOf(fabi);
+
+    const response = await fabiBrowser.fetch(
+      `/api/jornada-ativa/fases/${first}/aulas`,
+    );
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(
+      body.modules.flatMap((module: { lessons: { completedOn: string }[] }) =>
+        module.lessons.map((item) => item.completedOn),
+      ),
+    ).toEqual(Array(5).fill(studyDayOf(new Date())));
+  });
+
+  it("loads no Lessons from another Learner's Journey", async () => {
+    const [, second] = await phaseIdsOf(dora);
+
+    const response = await enzoBrowser.fetch(
+      `/api/jornada-ativa/fases/${second}/aulas`,
+    );
+    const text = await response.text();
+
+    expect(response.status).toBe(404);
+    expect(text).not.toContain("Checklist da noite");
+  });
+
+  it("loads no Lessons for a visitor", async () => {
+    const [, second] = await phaseIdsOf(dora);
+    const visitor = new Browser(server.baseUrl);
+    const url = `/api/jornada-ativa/fases/${second}/aulas`;
+
+    const withoutCookie = await visitor.fetch(url);
+    visitor.setCookie("better-auth.session_token", "forged.value");
+    const withCookie = await visitor.fetch(url);
+    const text = await withCookie.text();
+
+    expect(withoutCookie.status).toBe(307);
+    expect(withoutCookie.headers.get("location")).toMatch(/\/entrar$/);
+    expect(withCookie.status).toBe(401);
+    expect(text).not.toContain("Checklist da noite");
   });
 
   it("opens Lessons on the original platform in a new tab", async () => {
