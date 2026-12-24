@@ -89,11 +89,11 @@ How to add an operation, a migration and a test is described in [docs/applicatio
 
 ## Deploying to Vercel and Neon
 
-Production runs on Vercel with PostgreSQL 19 on Neon, both in São Paulo. `vercel.json` pins the Vercel Functions to `gru1` (São Paulo), so the region does not depend on a dashboard setting. Follow the steps in order.
+Production runs on Vercel with PostgreSQL 19 on Neon, both in AWS US East 1 (N. Virginia), so each query stays inside one region. `vercel.json` pins the Vercel Functions to `iad1`, the Vercel region in `us-east-1`, so the region does not depend on a dashboard setting. If you move the Neon project, change `regions` in `vercel.json` to match. The app's calendar does not depend on the region: it counts days in São Paulo time. Follow the steps in order.
 
-1. **Create the Neon project.** In the Neon console, create a project with PostgreSQL 19 and the region **AWS South America (São Paulo)**. Open **Connect** and copy two connection strings for the same database and role:
-   - the **direct** one, with a host like `ep-xxxx.sa-east-1.aws.neon.tech`;
-   - the **pooled** one, with `-pooler` in the host, like `ep-xxxx-pooler.sa-east-1.aws.neon.tech`.
+1. **Create the Neon project.** In the Neon console, create a project with PostgreSQL 19 and the region **AWS US East 1 (N. Virginia)**. Open **Connect** and copy two connection strings for the same database and role:
+   - the **direct** one, with a host like `ep-xxxx.us-east-1.aws.neon.tech`;
+   - the **pooled** one, with `-pooler` in the host, like `ep-xxxx-pooler.us-east-1.aws.neon.tech`.
 
    Keep the `sslmode=require` Neon puts in both.
 
