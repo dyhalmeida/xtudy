@@ -22,9 +22,9 @@ export type DefaultJourneyResult =
 
 /**
  * Creates the default Journey of a Course in the Learner's Catalog: one Phase
- * per section, in order, holding that section's Modules in order, or one Phase
- * per Module when the Course has no sections. Phases are named after their
- * section or Module, and the Journey after the Course.
+ * per section holding its Modules, and one per Module outside any section,
+ * all in Course order (see `planPhases`). Phases are named after their section
+ * or Module, and the Journey after the Course.
  *
  * The Learner's first Journey becomes the Active Journey. Later ones are
  * created inactive and never replace it.
@@ -71,11 +71,7 @@ export async function createDefaultJourney(
         .orderBy(asc(courseModule.position)),
     ]);
 
-    // Modules arrive in Course order, so each group keeps it.
-    const plan: { title: string; moduleIds: string[] }[] =
-      sections.length === 0
-        ? modules.map((item) => ({ title: item.title, moduleIds: [item.id] }))
-        : groupBySection(sections, modules);
+    const plan = planPhases(sections, modules);
     if (plan.length === 0) return createdResult(created.id, active);
 
     const phases = await tx
@@ -112,19 +108,37 @@ function createdResult(journeyId: string, active: boolean) {
   return { status: "created", journeyId, active } as const;
 }
 
-function groupBySection(
+/**
+ * One Phase per section, holding its Modules, and one Phase per Module that
+ * belongs to no section (a Course without sections, or one a re-import left
+ * with Modules outside them). Phases follow Course order: a section sits
+ * where its first Module does, so no Module is lost or moved. Sections without
+ * Modules make no Phase.
+ */
+function planPhases(
   sections: { id: string; title: string }[],
-  modules: { id: string; sectionId: string | null }[],
+  modules: { id: string; title: string; sectionId: string | null }[],
 ): { title: string; moduleIds: string[] }[] {
-  const idsBySection = new Map<string, string[]>();
+  const titleOfSection = new Map(sections.map((item) => [item.id, item.title]));
+  const plan: { title: string; moduleIds: string[] }[] = [];
+  const phaseOfSection = new Map<string, { moduleIds: string[] }>();
+  // Modules arrive in Course order.
   for (const item of modules) {
-    if (!item.sectionId) continue;
-    const list = idsBySection.get(item.sectionId) ?? [];
-    list.push(item.id);
-    idsBySection.set(item.sectionId, list);
+    const sectionTitle = item.sectionId
+      ? titleOfSection.get(item.sectionId)
+      : undefined;
+    if (!item.sectionId || sectionTitle === undefined) {
+      plan.push({ title: item.title, moduleIds: [item.id] });
+      continue;
+    }
+    const existing = phaseOfSection.get(item.sectionId);
+    if (existing) {
+      existing.moduleIds.push(item.id);
+      continue;
+    }
+    const created = { title: sectionTitle, moduleIds: [item.id] };
+    phaseOfSection.set(item.sectionId, created);
+    plan.push(created);
   }
-  return sections.map((section) => ({
-    title: section.title,
-    moduleIds: idsBySection.get(section.id) ?? [],
-  }));
+  return plan;
 }
