@@ -2,6 +2,8 @@ import { CAREER_LEVELS } from "@/lib/career-levels";
 
 export const LEVEL_REACHED_PARAM = "nivel";
 
+const LEVEL_POSITION = /^\d{1,2}$/;
+
 /**
  * Names the level a Lesson Completion just reached. The query parameter holds
  * the level's position; it is shown only for a level the Learner's Total XP
@@ -28,7 +30,7 @@ export function LevelReachedBanner({
 
 function reachedLevel(param: string | string[] | undefined, totalXp: number) {
   const text = Array.isArray(param) ? param[0] : param;
-  if (!text || !/^\d{1,2}$/.test(text)) return null;
+  if (!text || !LEVEL_POSITION.test(text)) return null;
   const level = CAREER_LEVELS[Number(text)];
   if (!level || level.minXp === 0) return null;
   return level.minXp <= totalXp ? level : null;
