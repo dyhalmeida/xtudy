@@ -32,7 +32,7 @@ export async function completeLesson(formData: FormData): Promise<void> {
 }
 ```
 
-Session reads happen at request time, so with Cache Components the component that calls `requireSignedIn()` sits behind a `<Suspense>` boundary (see `src/app/page.tsx`).
+Session reads happen at request time, so with Cache Components the component that calls `requireSignedIn()` sits behind a `<Suspense>` boundary (see `src/app/(private)/page.tsx`).
 
 ## Adding an operation
 
