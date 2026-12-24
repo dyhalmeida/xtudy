@@ -126,7 +126,7 @@ function planPhases(
     const sectionTitle = item.sectionId
       ? titleOfSection.get(item.sectionId)
       : undefined;
-    if (!item.sectionId || sectionTitle === undefined) {
+    if (item.sectionId === null || sectionTitle === undefined) {
       plan.push({ title: item.title, moduleIds: [item.id] });
       continue;
     }
