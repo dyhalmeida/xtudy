@@ -4,6 +4,10 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { buttonVariants } from "@/components/ui/button";
+import type {
+  ArchivedCourse,
+  CatalogCourse,
+} from "@/server/application/read-catalog";
 import { requireSignedIn } from "@/server/auth/session";
 
 import { NoticeBanner } from "../jornadas/_components/notice-banner";
@@ -35,10 +39,11 @@ export default function CatalogPage({ searchParams }: PageProps<"/catalogo">) {
         </Link>
       </header>
 
-      <Suspense fallback={LOADING_NOTICE}>
+      <Suspense>
         <CatalogNotice searchParams={searchParams} />
-        <CatalogCourses />
-        <ArchivedCourses />
+      </Suspense>
+      <Suspense fallback={LOADING_NOTICE}>
+        <CatalogContent />
       </Suspense>
     </>
   );
@@ -55,23 +60,36 @@ async function CatalogNotice({
   );
 }
 
-async function CatalogCourses() {
+/** Both lists load together, so the empty state needs no second round trip. */
+async function CatalogContent() {
   const { learner, application } = await requireSignedIn();
-  const courses = await application.readCatalog(learner, new Date());
+  const now = new Date();
+  const [courses, archived] = await Promise.all([
+    application.readCatalog(learner, now),
+    application.readArchivedCourses(learner, now),
+  ]);
 
+  return (
+    <>
+      <CatalogCourses courses={courses} hasArchived={archived.length > 0} />
+      <ArchivedCourses archived={archived} />
+    </>
+  );
+}
+
+function CatalogCourses({
+  courses,
+  hasArchived,
+}: {
+  courses: CatalogCourse[];
+  hasArchived: boolean;
+}) {
   if (courses.length === 0) {
-    const archived = await application.readArchivedCourses(learner, new Date());
-    if (archived.length > 0) {
-      return (
-        <p className="rounded-xl border border-dashed p-6 text-center text-muted-foreground">
-          Todos os seus cursos estão arquivados. Restaure um deles abaixo ou
-          importe outro mapa.
-        </p>
-      );
-    }
     return (
       <p className="rounded-xl border border-dashed p-6 text-center text-muted-foreground">
-        Seu catálogo está vazio. Importe o mapa de um curso para começar.
+        {hasArchived
+          ? "Todos os seus cursos estão arquivados. Restaure um deles abaixo ou importe outro mapa."
+          : "Seu catálogo está vazio. Importe o mapa de um curso para começar."}
       </p>
     );
   }
@@ -88,9 +106,7 @@ async function CatalogCourses() {
 }
 
 /** Archived Courses stay findable here, with a way back to the Catalog. */
-async function ArchivedCourses() {
-  const { learner, application } = await requireSignedIn();
-  const archived = await application.readArchivedCourses(learner, new Date());
+function ArchivedCourses({ archived }: { archived: ArchivedCourse[] }) {
   if (archived.length === 0) return null;
 
   return (
