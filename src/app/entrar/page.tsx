@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { Logo } from "@/components/logo/logo";
 import { signInWithGitHub } from "@/server/auth/actions";
 import { getServices } from "@/server/services";
 import { SignInNotice } from "./_components/sign-in-notice";
@@ -10,6 +11,8 @@ export const metadata: Metadata = { title: "Entrar · Xtudy" };
 export default function SignInPage({ searchParams }: PageProps<"/entrar">) {
   return (
     <main className="flex flex-1 flex-col items-center justify-center gap-6 p-6">
+      {/* Decorative: the heading below already names the brand. */}
+      <Logo variant="symbol" decorative className="size-14" />
       <h1 className="text-center font-heading font-semibold text-4xl tracking-tight">
         Entrar no Xtudy
       </h1>

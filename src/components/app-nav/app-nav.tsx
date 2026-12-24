@@ -20,6 +20,7 @@ import {
   useSyncExternalStore,
 } from "react";
 
+import { Logo } from "@/components/logo/logo";
 import { Button } from "@/components/ui/button";
 import {
   Tooltip,
@@ -125,15 +126,17 @@ export function AppNav({ items, xpBalance, className }: IAppNavProps) {
         )}
       >
         <div className="hidden items-center justify-between gap-2 lg:flex lg:sidebar-collapsed:flex-col lg:sidebar-collapsed:justify-start">
-          <p className="whitespace-nowrap px-3 font-heading font-semibold text-xl tracking-tight lg:sidebar-collapsed:px-0">
-            <span
-              aria-hidden="true"
-              className="hidden lg:sidebar-collapsed:inline"
-            >
-              X
-            </span>
-            <span className="lg:sidebar-collapsed:sr-only">Xtudy</span>
-          </p>
+          {/*
+            Both are named "Xtudy", and CSS shows only one of them: a hidden
+            logo is out of the accessibility tree, so the brand is read once.
+          */}
+          <div className="flex px-3 lg:sidebar-collapsed:px-0">
+            <Logo className="h-5 w-auto lg:sidebar-collapsed:hidden" />
+            <Logo
+              variant="symbol"
+              className="hidden size-7 lg:sidebar-collapsed:block"
+            />
+          </div>
 
           <Tooltip>
             <TooltipTrigger

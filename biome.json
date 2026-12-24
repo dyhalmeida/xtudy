@@ -15,7 +15,9 @@
       "!build",
       "!pnpm-lock.yaml",
       "!AGENTS.md",
-      "!.claude"
+      "!.claude",
+      "!public/brand",
+      "!src/app/icon.svg"
     ]
   },
   "formatter": {
