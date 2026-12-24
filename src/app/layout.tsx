@@ -6,7 +6,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Xtudy",
-  description: "Xtudy now and up your XP",
+  description: "Xtudy agora e aumente seu XP.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
