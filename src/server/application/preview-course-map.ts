@@ -4,6 +4,7 @@ import {
   summarizeCourseMap,
 } from "@/lib/course-map/summary";
 import type { Database } from "@/server/db/client";
+import { fingerprintOfChanges } from "./course-changes-fingerprint";
 import {
   type CourseMapInput,
   type CourseMapRefusal,
@@ -55,6 +56,8 @@ export type CourseUpdatePreview = {
    */
   archived: boolean;
   changes: CourseChanges;
+  /** Send it back with the confirmation: it proves the plan is the one shown. */
+  fingerprint: string;
 };
 
 export type CourseMapPreviewResult =
@@ -91,6 +94,7 @@ export async function previewCourseMap(
         title: existing.title,
         archived: existing.archived,
         changes,
+        fingerprint: fingerprintOfChanges(changes),
       },
     };
   }
