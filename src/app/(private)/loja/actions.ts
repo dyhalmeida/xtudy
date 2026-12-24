@@ -1,6 +1,7 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { redirect } from "next/navigation";
 
 import type { TPurchaseCancellationState } from "@/components/purchase-history/purchase.types";
 import type {
@@ -8,7 +9,13 @@ import type {
   TRestDayScheduleState,
 } from "@/components/rest-day-card/rest-day.types";
 import type { TRewardPurchaseState } from "@/components/reward-card/reward.types";
+import type { TRewardFormState } from "@/components/reward-form/reward-form.types";
 import { requireSignedIn } from "@/server/auth/session";
+
+import {
+  describeRewardIssues,
+  readRewardForm,
+} from "./_components/reward-form-data";
 
 /**
  * Buys a Reward from its card. The server checks the Reward Locks and the XP
@@ -97,4 +104,66 @@ export async function scheduleRestDayFromStore(
   // The scheduled days change, or the page was out of date.
   refresh();
   return result.status === "day_in_past" ? { status: "day_in_past" } : result;
+}
+
+/** The Store with the message for a code, so the Learner sees what happened. */
+function backToStore(notice: string): never {
+  redirect(`/loja?${new URLSearchParams({ aviso: notice })}`);
+}
+
+/** Creates a Reward from the form, or says what is wrong with it. */
+export async function createRewardFromStore(
+  _state: TRewardFormState,
+  formData: FormData,
+): Promise<TRewardFormState> {
+  const { learner, application } = await requireSignedIn();
+  const { values, input } = readRewardForm(formData);
+  const result = await application.createReward(learner, new Date(), input);
+  if (result.status === "invalid") {
+    return {
+      status: "invalid",
+      errors: describeRewardIssues(result.issues),
+      values,
+    };
+  }
+  backToStore("recompensa-criada");
+}
+
+/** Saves the form's changes to the Reward named by its `rewardId`. */
+export async function updateRewardFromStore(
+  _state: TRewardFormState,
+  formData: FormData,
+): Promise<TRewardFormState> {
+  const { learner, application } = await requireSignedIn();
+  const { values, input } = readRewardForm(formData);
+  const rewardId = formData.get("rewardId");
+  const result = await application.updateReward(learner, new Date(), {
+    ...input,
+    rewardId: typeof rewardId === "string" ? rewardId : "",
+  });
+  if (result.status === "invalid") {
+    return {
+      status: "invalid",
+      errors: describeRewardIssues(result.issues),
+      values,
+    };
+  }
+  if (result.status === "reward_not_found") {
+    backToStore("recompensa-nao-encontrada");
+  }
+  backToStore("recompensa-salva");
+}
+
+/** Deletes the Reward named by the form's `rewardId`. */
+export async function deleteRewardFromStore(formData: FormData): Promise<void> {
+  const { learner, application } = await requireSignedIn();
+  const rewardId = formData.get("rewardId");
+  const result = await application.deleteReward(learner, new Date(), {
+    rewardId: typeof rewardId === "string" ? rewardId : "",
+  });
+  backToStore(
+    result.status === "deleted"
+      ? "recompensa-excluida"
+      : "recompensa-nao-encontrada",
+  );
 }

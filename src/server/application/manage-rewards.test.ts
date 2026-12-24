@@ -79,7 +79,7 @@ describe("createReward", () => {
     ).toBe("Sorvete");
   });
 
-  it.each([
+  it.each<[string, Partial<RewardInput>]>([
     ["minutes", { minStudyMinutesToday: 45 }],
     ["weekdays", { allowedWeekdays: [6, 0] }],
     ["both", { minStudyMinutesToday: 20, allowedWeekdays: [5, 6, 5] }],

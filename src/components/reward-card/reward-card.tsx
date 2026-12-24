@@ -1,7 +1,8 @@
 "use client";
 
 import { cn } from "cn";
-import { LockIcon, LockOpenIcon } from "lucide-react";
+import { LockIcon, LockOpenIcon, PencilIcon } from "lucide-react";
+import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
 import { type ReactNode, useActionState } from "react";
 import { ProgressBar } from "@/components/progress-bar/progress-bar";
@@ -19,6 +20,8 @@ import type {
 export interface IRewardCardProps {
   reward: IReward;
   xpBalance: number;
+  /** Where the Reward is edited. Without it the card has no edit link. */
+  editHref?: string;
   /** Buys the Reward. Without it the button does nothing, as in samples. */
   buyAction?: TRewardPurchaseAction;
   className?: string;
@@ -49,6 +52,7 @@ async function noPurchase(): Promise<TRewardPurchaseState> {
 export function RewardCard({
   reward,
   xpBalance,
+  editHref,
   buyAction,
   className,
 }: IRewardCardProps) {
@@ -87,6 +91,15 @@ export function RewardCard({
           <h3 className="font-semibold leading-snug">{reward.name}</h3>
           <XpAmount value={reward.priceXp} className="text-sm" />
         </div>
+        {editHref ? (
+          <Link
+            href={editHref}
+            aria-label={`Editar ${reward.name}`}
+            className="-m-1.5 flex size-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            <PencilIcon aria-hidden="true" className="size-4" />
+          </Link>
+        ) : null}
       </div>
 
       {missingXp > 0 ? (

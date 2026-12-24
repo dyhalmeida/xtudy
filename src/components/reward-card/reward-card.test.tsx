@@ -102,4 +102,22 @@ describe("RewardCard", () => {
     );
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
+
+  it("links to where the Reward is edited, only when told where", () => {
+    const { rerender } = render(<RewardCard reward={CINEMA} xpBalance={0} />);
+    expect(
+      screen.queryByRole("link", { name: "Editar Filme no cinema" }),
+    ).not.toBeInTheDocument();
+
+    rerender(
+      <RewardCard
+        reward={CINEMA}
+        xpBalance={0}
+        editHref="/loja/recompensas/abc"
+      />,
+    );
+    expect(
+      screen.getByRole("link", { name: "Editar Filme no cinema" }),
+    ).toHaveAttribute("href", "/loja/recompensas/abc");
+  });
 });
