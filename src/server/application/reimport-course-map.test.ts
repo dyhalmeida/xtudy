@@ -587,6 +587,28 @@ describe("re-importing a Course already in the Catalog", () => {
     });
   });
 
+  it("makes the Journey that received new Modules the most recently updated one", async () => {
+    const learner = await registerLearner(connection.db);
+    const { courseId } = await importMap(learner);
+    const [module] = await modulesOf(learner, courseId);
+    const at = (minute: number) => new Date(now.getTime() + minute * 60_000);
+    const a = await app.createJourney(learner, at(1), { title: "A" });
+    await app.createJourney(learner, at(2), { title: "B" });
+    const c = await app.createJourney(learner, at(3), { title: "C" });
+    if (a.status !== "created" || c.status !== "created") throw new Error();
+
+    const added = await app.addModulesToActiveJourney(learner, at(10), {
+      courseId,
+      moduleIds: [module?.id ?? ""],
+    });
+    await app.activateJourney(learner, at(11), { journeyId: c.journeyId });
+
+    expect(added.status).toBe("added");
+    expect(
+      (await app.listJourneys(learner, at(12))).map((item) => item.title),
+    ).toEqual(["C", "A", "B"]);
+  });
+
   it("offers new Modules only to the Learner's own Active Journey", async () => {
     const learner = await registerLearner(connection.db);
     const other = await registerLearner(connection.db);

@@ -8,6 +8,7 @@ import {
   phaseModule,
 } from "@/server/db/schema";
 import { isCatalogId } from "./catalog-ids";
+import { touchJourney } from "./journey-edit";
 import type { Learner } from "./learner";
 
 export type AddModulesInput = {
@@ -32,7 +33,7 @@ export type AddModulesResult =
 export async function addModulesToActiveJourney(
   db: Database,
   learner: Learner,
-  _now: Date,
+  now: Date,
   input: AddModulesInput,
 ): Promise<AddModulesResult> {
   const requested = [...new Set(input.moduleIds)].filter(isCatalogId);
@@ -102,6 +103,7 @@ export async function addModulesToActiveJourney(
         position,
       })),
     );
+    await touchJourney(tx, active.id, now);
     return {
       status: "added",
       journeyId: active.id,
