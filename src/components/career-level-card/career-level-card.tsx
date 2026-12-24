@@ -3,10 +3,8 @@ import { useId } from "react";
 import { CareerLevelsDialog } from "@/components/career-levels-dialog/career-levels-dialog";
 import { ProgressBar } from "@/components/progress-bar/progress-bar";
 import { XpAmount } from "@/components/xp-amount/xp-amount";
+import { careerLevelProgress, type ICareerLevel } from "@/lib/career-levels";
 import { formatXp } from "@/lib/format-xp";
-
-import type { ICareerLevel } from "./career-level.types";
-import { careerLevelProgress } from "./career-level-progress";
 
 export interface ICareerLevelCardProps {
   levels: ICareerLevel[];
