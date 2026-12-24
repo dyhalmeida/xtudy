@@ -2,6 +2,7 @@
 
 import { cn } from "cn";
 import { type ReactNode, useActionState } from "react";
+import type { TRewardIcon } from "@/components/reward-card/reward.types";
 import { RewardIcon } from "@/components/reward-icon/reward-icon";
 import { REWARD_ICONS } from "@/components/reward-icon/reward-icons";
 import { Button } from "@/components/ui/button";
@@ -13,7 +14,7 @@ import type {
   TRewardFormState,
 } from "./reward-form.types";
 
-export const REWARD_ICON_LABELS: Record<string, string> = {
+const REWARD_ICON_LABELS: Record<TRewardIcon, string> = {
   gift: "Presente",
   tv: "TV",
   gamepad: "Videogame",
@@ -75,10 +76,7 @@ export function RewardForm({
   // The server action goes in as it is, so the form also works before the
   // page's scripts load.
   const [state, formAction, isPending] = useActionState(action, INITIAL_STATE);
-  const values =
-    state.status === "invalid" || state.status === "failed"
-      ? state.values
-      : initialValues;
+  const values = state.status === "invalid" ? state.values : initialValues;
   const errors: Partial<Record<TRewardFormField, string>> =
     state.status === "invalid" ? state.errors : {};
 
@@ -87,17 +85,6 @@ export function RewardForm({
       {Object.entries(hiddenFields).map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />
       ))}
-
-      {state.status === "failed" ? (
-        <p role="alert" className="text-destructive text-sm">
-          Não foi possível salvar. Tente de novo.
-        </p>
-      ) : null}
-      {state.status === "reward_not_found" ? (
-        <p role="alert" className="text-destructive text-sm">
-          Esta recompensa não está mais na loja.
-        </p>
-      ) : null}
 
       <div className="flex flex-col gap-1.5">
         <label htmlFor="reward-name" className="font-medium text-sm">
@@ -203,7 +190,12 @@ export function RewardForm({
           <FieldError id="reward-minutes-error" message={errors.minutes} />
         </div>
 
-        <fieldset className="flex flex-col gap-2">
+        <fieldset
+          className="flex flex-col gap-2"
+          aria-describedby={
+            errors.weekdays ? "reward-weekdays-error" : undefined
+          }
+        >
           <legend className="mb-1 font-medium text-sm">
             Dias da semana permitidos
           </legend>

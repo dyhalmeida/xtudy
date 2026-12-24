@@ -19,9 +19,7 @@ export type TRewardFormState =
       status: "invalid";
       errors: Partial<Record<TRewardFormField, string>>;
       values: IRewardFormValues;
-    }
-  | { status: "reward_not_found" }
-  | { status: "failed"; values: IRewardFormValues };
+    };
 
 /** Saves the Reward the form describes. Redirects when it works. */
 export type TRewardFormAction = (
