@@ -99,11 +99,15 @@ export async function addModule(
   });
 }
 
-export type MoveModuleResult = { status: "moved" } | { status: "not_found" };
+export type MoveModuleResult =
+  | { status: "moved" }
+  | { status: "invalid_position" }
+  | { status: "not_found" };
 
 /**
  * Moves a Module of the Journey to `toIndex` (from 0) in `toPhaseId`, which
- * may be the Phase it is already in. An index past the end puts it last.
+ * may be the Phase it is already in. An index past the end puts it last. An
+ * index that is not a whole number (NaN, a fraction, infinity) is refused.
  */
 export async function moveModule(
   db: Database,
@@ -123,6 +127,7 @@ export async function moveModule(
   ) {
     return { status: "not_found" };
   }
+  if (!Number.isInteger(input.toIndex)) return { status: "invalid_position" };
 
   return db.transaction(async (tx) => {
     if (

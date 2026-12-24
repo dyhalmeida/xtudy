@@ -90,11 +90,15 @@ export async function renamePhase(
   });
 }
 
-export type MovePhaseResult = { status: "moved" } | { status: "not_found" };
+export type MovePhaseResult =
+  | { status: "moved" }
+  | { status: "invalid_position" }
+  | { status: "not_found" };
 
 /**
  * Moves a Phase, with its Modules, to `toIndex` (from 0) among the Phases of
- * its Journey. An index past either end puts it at that end.
+ * its Journey. An index past either end puts it at that end. An index that is
+ * not a whole number (NaN, a fraction, infinity) is refused.
  */
 export async function movePhase(
   db: Database,
@@ -105,6 +109,7 @@ export async function movePhase(
   if (!isCatalogId(input.journeyId) || !isCatalogId(input.phaseId)) {
     return { status: "not_found" };
   }
+  if (!Number.isInteger(input.toIndex)) return { status: "invalid_position" };
 
   return db.transaction(async (tx) => {
     if (!(await lockJourney(tx, learner, input.journeyId))) {
