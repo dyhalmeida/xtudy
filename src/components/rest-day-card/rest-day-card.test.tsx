@@ -109,4 +109,51 @@ describe("RestDayCard", () => {
     );
     expect(scheduleAction).toHaveBeenCalledTimes(1);
   });
+
+  it("says when buying failed, though the card still allows it", async () => {
+    const buyAction = async (): Promise<TRestDayPurchaseState> => {
+      throw new Error("offline");
+    };
+    render(
+      <RestDayCard
+        {...BASE}
+        inStock={0}
+        scheduled={[]}
+        xpBalance={500}
+        buyAction={buyAction}
+      />,
+    );
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Comprar dia de descanso" }),
+    );
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Não foi possível comprar. Tente de novo.",
+    );
+  });
+
+  it("drops the missing-stock refusal once a Rest Day is ready", async () => {
+    const scheduleAction = async (): Promise<TRestDayScheduleState> => ({
+      status: "no_rest_day_ready",
+    });
+    const props = {
+      ...BASE,
+      inStock: 1,
+      scheduled: [],
+      xpBalance: 0,
+      scheduleAction,
+    };
+    const { rerender } = render(<RestDayCard {...props} readyToSchedule={1} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Agendar" }));
+    // The action refreshes the page, which shows the stock as it is.
+    rerender(<RestDayCard {...props} readyToSchedule={0} />);
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Nenhum dia de descanso livre no estoque.",
+    );
+
+    rerender(<RestDayCard {...props} readyToSchedule={1} />);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
 });

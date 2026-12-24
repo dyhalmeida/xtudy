@@ -112,12 +112,16 @@ export function RestDayCard({
   const isFull = inStock >= stockLimit;
   const canBuy = !isFull && xpBalance >= priceXp;
   const canSchedule = readyToSchedule > 0;
-  // Once the page refreshes, a refusal the card itself now explains, or one
-  // that no longer holds, is no longer worth showing.
-  const purchaseRefusal = canBuy
-    ? null
-    : describePurchaseRefusal(purchaseState);
-  const scheduleRefusal = describeScheduleRefusal(scheduleState);
+  // A refusal is dropped once the refreshed page shows it no longer holds. A
+  // failure left the page as it was, so it always stays.
+  const purchaseRefusal =
+    canBuy && purchaseState.status !== "failed"
+      ? null
+      : describePurchaseRefusal(purchaseState);
+  const scheduleRefusal =
+    canSchedule && scheduleState.status === "no_rest_day_ready"
+      ? null
+      : describeScheduleRefusal(scheduleState);
 
   return (
     <section
