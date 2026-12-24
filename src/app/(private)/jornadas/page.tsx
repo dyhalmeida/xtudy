@@ -62,7 +62,7 @@ async function Journeys({
           Você ainda não tem jornadas. Crie uma vazia aqui ou abra um curso do{" "}
           <Link
             href="/catalogo"
-            className="font-medium text-accent-foreground underline underline-offset-4"
+            className="font-medium text-accent-foreground underline underline-offset-4 outline-none transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
           >
             catálogo
           </Link>{" "}

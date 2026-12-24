@@ -95,7 +95,7 @@ export function RewardCard({
           <Link
             href={editHref}
             aria-label={`Editar ${reward.name}`}
-            className="-m-1.5 flex size-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+            className="-m-1.5 flex size-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
           >
             <PencilIcon aria-hidden="true" className="size-4" />
           </Link>

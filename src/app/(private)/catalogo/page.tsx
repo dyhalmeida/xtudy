@@ -111,7 +111,7 @@ function ArchivedCourses({ archived }: { archived: ArchivedCourse[] }) {
 
   return (
     <details className="group/archived flex flex-col gap-4">
-      <summary className="flex min-h-11 w-fit cursor-pointer items-center gap-2 font-semibold text-lg outline-none focus-visible:outline-2 focus-visible:outline-ring">
+      <summary className="flex min-h-11 w-fit cursor-pointer items-center gap-2 rounded-lg font-semibold text-lg outline-none transition-colors hover:text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring">
         Arquivados
         <span className="font-normal text-muted-foreground text-sm tabular-nums">
           ({archived.length})

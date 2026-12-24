@@ -55,7 +55,7 @@ function PhaseCard({
           : null,
       )}
     >
-      <summary className="flex cursor-pointer list-none items-center gap-4 rounded-xl p-4 outline-none focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+      <summary className="flex cursor-pointer list-none items-center gap-4 rounded-xl p-4 outline-none transition-colors hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
         <span
           aria-hidden="true"
           className={cn(
@@ -150,7 +150,7 @@ function ModuleBlock({
       {module.collapsed ? (
         <Link
           href={module.collapsed.href}
-          className="mt-1 w-fit font-medium text-accent-foreground text-sm underline underline-offset-4"
+          className="mt-1 w-fit font-medium text-accent-foreground text-sm underline underline-offset-4 outline-none transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
         >
           Ver as aulas do módulo
         </Link>

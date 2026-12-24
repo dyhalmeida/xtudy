@@ -54,7 +54,7 @@ export function JourneyList({ journeys }: IJourneyListProps) {
             <Link
               href={`/jornadas/${journey.id}`}
               aria-label={`Editar a jornada “${journey.title}”`}
-              className="inline-flex h-11 items-center rounded-lg border px-4 font-medium text-sm hover:bg-muted"
+              className="inline-flex h-11 items-center rounded-lg border px-4 font-medium text-sm outline-none transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
             >
               Editar
             </Link>

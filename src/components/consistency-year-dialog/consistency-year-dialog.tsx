@@ -103,7 +103,7 @@ function YearDetails({ days, today }: IConsistencyYearDialogProps) {
       />
 
       <details className="group/table">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 font-medium text-accent-foreground text-sm outline-none focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 font-medium text-accent-foreground text-sm outline-none hover:underline focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
           Ver como tabela
           <ChevronRightIcon
             aria-hidden="true"

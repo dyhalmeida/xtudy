@@ -41,7 +41,7 @@ async function SignInOptions({
       <form action={signInWithGitHub}>
         <button
           type="submit"
-          className="rounded-md border px-4 py-2 font-medium"
+          className="rounded-md border px-4 py-2 font-medium outline-none transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
         >
           Entrar com GitHub
         </button>

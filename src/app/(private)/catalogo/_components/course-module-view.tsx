@@ -63,7 +63,7 @@ export function CourseModuleView({ module }: ICourseModuleViewProps) {
         {module.previous ? (
           <Link
             href={`${base}/${module.previous.id}`}
-            className="flex min-h-11 max-w-[48%] items-center gap-1.5 rounded-lg px-3 text-sm hover:bg-muted"
+            className="flex min-h-11 max-w-[48%] items-center gap-1.5 rounded-lg px-3 text-sm outline-none transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
           >
             <ChevronLeftIcon aria-hidden="true" className="size-4 shrink-0" />
             <span className="truncate">{module.previous.title}</span>
@@ -74,7 +74,7 @@ export function CourseModuleView({ module }: ICourseModuleViewProps) {
         {module.next ? (
           <Link
             href={`${base}/${module.next.id}`}
-            className="flex min-h-11 max-w-[48%] items-center gap-1.5 rounded-lg px-3 text-sm hover:bg-muted"
+            className="flex min-h-11 max-w-[48%] items-center gap-1.5 rounded-lg px-3 text-sm outline-none transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
           >
             <span className="truncate">{module.next.title}</span>
             <ChevronRightIcon aria-hidden="true" className="size-4 shrink-0" />
