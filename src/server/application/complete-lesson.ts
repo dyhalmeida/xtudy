@@ -6,6 +6,7 @@ import { isCatalogId } from "./catalog-ids";
 import type { Learner } from "./learner";
 import { lessonReward } from "./lesson-xp";
 import { FOREIGN_KEY_VIOLATION, hasPostgresCode } from "./postgres-error";
+import { lockLearnerForPurchases } from "./purchase-ledger";
 import { completableStudyDays } from "./study-day";
 import { sumXp } from "./xp-ledger";
 
@@ -62,20 +63,29 @@ export async function completeLesson(
   if (!found) return { status: "lesson_not_found" };
 
   const reward = lessonReward(found);
-  let created: CompletedLesson | undefined;
+  let recorded: { created: CompletedLesson; totalXp: number } | undefined;
   try {
-    [created] = await db
-      .insert(lessonCompletion)
-      .values({
-        learnerId: learner.id,
-        lessonId: input.lessonId,
-        studyDay: input.studyDay,
-        xp: reward.xp,
-        studyTimeSeconds: reward.studyTimeSeconds,
-        completedAt: now,
-      })
-      .onConflictDoNothing({ target: lessonCompletion.lessonId })
-      .returning(completionColumns);
+    // The Learner lock makes the insert and the total one step: each
+    // completion reads the total the previous one left, so exactly one of two
+    // close completions sees the threshold crossed.
+    recorded = await db.transaction(async (tx) => {
+      await lockLearnerForPurchases(tx, learner);
+      const [created] = await tx
+        .insert(lessonCompletion)
+        .values({
+          learnerId: learner.id,
+          lessonId: input.lessonId,
+          studyDay: input.studyDay,
+          xp: reward.xp,
+          studyTimeSeconds: reward.studyTimeSeconds,
+          completedAt: now,
+        })
+        .onConflictDoNothing({ target: lessonCompletion.lessonId })
+        .returning(completionColumns);
+      if (!created) return undefined;
+      const { totalXp } = await sumXp(tx, learner);
+      return { created, totalXp };
+    });
   } catch (error) {
     // A re-import removed the Lesson after it was read above.
     if (hasPostgresCode(error, FOREIGN_KEY_VIOLATION)) {
@@ -83,8 +93,8 @@ export async function completeLesson(
     }
     throw error;
   }
-  if (created) {
-    const { totalXp } = await sumXp(db, learner);
+  if (recorded) {
+    const { created, totalXp } = recorded;
     return {
       status: "completed",
       completion: created,

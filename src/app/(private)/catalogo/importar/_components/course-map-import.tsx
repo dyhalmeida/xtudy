@@ -104,6 +104,7 @@ export function CourseMapImport() {
         const result = await importCourseMapFile(
           formDataOf(file),
           state.status === "ready" ? "new_course" : "update",
+          state.status === "ready" ? undefined : state.update.fingerprint,
         );
         if (result.status === "imported") {
           setState({ status: "imported", courseId: result.courseId, title });

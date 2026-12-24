@@ -23,6 +23,8 @@ export type TCourseChangesData = {
   course: CourseChanges["course"];
   hasChanges: boolean;
   groups: TCourseChangeGroup[];
+  /** Sent back with the confirmation, so only this plan is applied. */
+  fingerprint?: string;
 };
 
 export interface ICourseChangesPreviewProps {

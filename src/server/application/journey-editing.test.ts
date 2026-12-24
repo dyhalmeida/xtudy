@@ -185,6 +185,29 @@ describe("Phases", () => {
     expect(b).toBeDefined();
   });
 
+  it("refuses a Phase position that is not a whole number", async () => {
+    const learner = await registerLearner(connection.db);
+    const journeyId = await emptyJourney(learner);
+    for (const title of ["A", "B", "C"]) {
+      await app.createPhase(learner, at(2), { journeyId, title });
+    }
+    const [a] = await phaseIds(learner, journeyId);
+
+    for (const toIndex of [Number.NaN, 1.5, Number.POSITIVE_INFINITY]) {
+      const result = await app.movePhase(learner, at(3), {
+        journeyId,
+        phaseId: a ?? "",
+        toIndex,
+      });
+      expect(result).toEqual({ status: "invalid_position" });
+    }
+    expect((await outline(learner, journeyId)).map((p) => p.title)).toEqual([
+      "A",
+      "B",
+      "C",
+    ]);
+  });
+
   it("moves a Phase with its Modules", async () => {
     const learner = await registerLearner(connection.db);
     const journeyId = await defaultJourney(learner);
@@ -416,6 +439,29 @@ describe("Modules in a Journey", () => {
         moduleId,
       }),
     ).toEqual({ status: "not_found" });
+  });
+
+  it("refuses a Module position that is not a whole number", async () => {
+    const learner = await registerLearner(connection.db);
+    const journeyId = await defaultJourney(learner);
+    const [fundamentos] = await phaseIds(learner, journeyId);
+    const modules = await moduleIdsOf(
+      learner,
+      (await app.readJourney(learner, at(2), { journeyId }))?.phases[0]
+        ?.modules[0]?.courseId ?? "",
+    );
+    const before = await outline(learner, journeyId);
+
+    for (const toIndex of [Number.NaN, 0.5, Number.NEGATIVE_INFINITY]) {
+      const result = await app.moveModule(learner, at(3), {
+        journeyId,
+        moduleId: modules[FERRAMENTAS] ?? "",
+        toPhaseId: fundamentos ?? "",
+        toIndex,
+      });
+      expect(result).toEqual({ status: "invalid_position" });
+    }
+    expect(await outline(learner, journeyId)).toEqual(before);
   });
 
   it("moves a Module inside its Phase and between Phases", async () => {

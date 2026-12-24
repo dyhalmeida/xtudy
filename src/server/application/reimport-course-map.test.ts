@@ -587,6 +587,28 @@ describe("re-importing a Course already in the Catalog", () => {
     });
   });
 
+  it("makes the Journey that received new Modules the most recently updated one", async () => {
+    const learner = await registerLearner(connection.db);
+    const { courseId } = await importMap(learner);
+    const [module] = await modulesOf(learner, courseId);
+    const at = (minute: number) => new Date(now.getTime() + minute * 60_000);
+    const a = await app.createJourney(learner, at(1), { title: "A" });
+    await app.createJourney(learner, at(2), { title: "B" });
+    const c = await app.createJourney(learner, at(3), { title: "C" });
+    if (a.status !== "created" || c.status !== "created") throw new Error();
+
+    const added = await app.addModulesToActiveJourney(learner, at(10), {
+      courseId,
+      moduleIds: [module?.id ?? ""],
+    });
+    await app.activateJourney(learner, at(11), { journeyId: c.journeyId });
+
+    expect(added.status).toBe("added");
+    expect(
+      (await app.listJourneys(learner, at(12))).map((item) => item.title),
+    ).toEqual(["C", "A", "B"]);
+  });
+
   it("offers new Modules only to the Learner's own Active Journey", async () => {
     const learner = await registerLearner(connection.db);
     const other = await registerLearner(connection.db);
@@ -680,6 +702,7 @@ describe("re-importing a Course already in the Catalog", () => {
     const asUpdate = await app.importCourseMap(learner, now, {
       content,
       previewed: "update",
+      fingerprint: "irrelevant",
     });
     await importMap(learner);
     const asNew = await app.importCourseMap(learner, now, {
@@ -690,6 +713,88 @@ describe("re-importing a Course already in the Catalog", () => {
     expect(asUpdate).toEqual({ status: "preview_outdated" });
     expect(asNew).toEqual({ status: "preview_outdated" });
     expect(await app.readCatalog(learner, now)).toHaveLength(1);
+  });
+
+  describe("confirming a previewed update", () => {
+    async function previewOf(learner: Learner, map: CourseMap) {
+      const preview = await app.previewCourseMap(learner, now, {
+        content: JSON.stringify(map),
+      });
+      if (preview.status !== "update_ready") throw new Error(preview.status);
+      return preview.update.fingerprint;
+    }
+
+    it("applies the plan the Learner previewed", async () => {
+      const learner = await registerLearner(connection.db);
+      await importMap(learner);
+      const map = fictionalCourseMap();
+      map.course.title = "Observação do céu";
+      const fingerprint = await previewOf(learner, map);
+
+      const result = await app.importCourseMap(learner, now, {
+        content: JSON.stringify(map),
+        previewed: "update",
+        fingerprint,
+      });
+
+      expect(result.status).toBe("updated");
+    });
+
+    it("refuses an update without the fingerprint of its preview", async () => {
+      const learner = await registerLearner(connection.db);
+      await importMap(learner);
+      const map = fictionalCourseMap();
+      map.course.title = "Observação do céu";
+
+      const result = await app.importCourseMap(learner, now, {
+        content: JSON.stringify(map),
+        previewed: "update",
+      });
+
+      expect(result).toEqual({ status: "preview_outdated" });
+    });
+
+    it("refuses when another import changed the Catalog after the preview", async () => {
+      const learner = await registerLearner(connection.db);
+      await importMap(learner);
+      const map = fictionalCourseMap();
+      map.course.title = "Observação do céu";
+      const fingerprint = await previewOf(learner, map);
+      // Another tab re-imports a map that changes the title meanwhile.
+      const other = fictionalCourseMap();
+      other.course.title = "Outro título";
+      await reimport(learner, other);
+
+      const result = await app.importCourseMap(learner, now, {
+        content: JSON.stringify(map),
+        previewed: "update",
+        fingerprint,
+      });
+
+      expect(result).toEqual({ status: "preview_outdated" });
+      const [course] = await app.readCatalog(learner, now);
+      expect(course?.title).toBe("Outro título");
+    });
+
+    it("refuses when a completion turned a removal into an archive", async () => {
+      const learner = await registerLearner(connection.db);
+      const { ids } = await importMap(learner);
+      const map = fictionalCourseMap();
+      map.modules = map.modules.map((item) => ({
+        ...item,
+        lessons: item.lessons.filter((entry) => entry.title !== "Boas-vindas"),
+      }));
+      const fingerprint = await previewOf(learner, map);
+      await complete(learner, ids, ["Boas-vindas"]);
+
+      const result = await app.importCourseMap(learner, now, {
+        content: JSON.stringify(map),
+        previewed: "update",
+        fingerprint,
+      });
+
+      expect(result).toEqual({ status: "preview_outdated" });
+    });
   });
 
   it("re-imports the 1,440-Lesson map with a few changes in reasonable time", async () => {

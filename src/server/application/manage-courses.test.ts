@@ -405,6 +405,8 @@ describe("archiveCourse and restoreCourse", () => {
     const updated = await app.importCourseMap(learner, now, {
       content,
       previewed: "update",
+      fingerprint:
+        preview.status === "update_ready" ? preview.update.fingerprint : "",
     });
 
     expect(updated).toMatchObject({

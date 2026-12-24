@@ -121,4 +121,20 @@ describe("completeLesson and Career Levels", () => {
     expect(again.status).toBe("already_completed");
     expect("levelReached" in again).toBe(false);
   });
+
+  it("announces a level to exactly one of several concurrent completions", async () => {
+    const learner = await registerLearner(connection.db);
+    // 1199 XP, then two Lessons of 1 XP each: either one crosses 1200.
+    const [big, ...small] = await importVideos(learner, [1199, 1, 1, 1, 1]);
+    await complete(learner, big ?? "");
+
+    const results = await Promise.all(
+      small.map((lessonId) => complete(learner, lessonId)),
+    );
+
+    const announced = results.filter(
+      (r) => r.status === "completed" && r.levelReached !== null,
+    );
+    expect(announced).toHaveLength(1);
+  });
 });

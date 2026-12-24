@@ -6,6 +6,7 @@ import {
   courseSection,
   lesson,
 } from "@/server/db/schema";
+import { fingerprintOfChanges } from "./course-changes-fingerprint";
 import {
   type CourseMapInput,
   type CourseMapRefusal,
@@ -24,6 +25,12 @@ export type CourseMapImportInput = CourseMapInput & {
    * confirmation never applies changes the Learner did not review.
    */
   previewed?: "new_course" | "update";
+  /**
+   * The fingerprint the preview of an update returned. It is required to
+   * confirm an update: when the plan computed now differs, because the
+   * Catalog changed since the preview, nothing is saved.
+   */
+  fingerprint?: string;
 };
 
 export type CourseMapImportResult =
@@ -69,7 +76,7 @@ export async function importCourseMap(
   );
   if (existing) {
     if (input.previewed === "new_course") return { status: "preview_outdated" };
-    return updateCourse(db, learner, now, existing, read.map);
+    return updateCourse(db, learner, now, existing, read.map, input);
   }
   if (input.previewed === "update") return { status: "preview_outdated" };
 
@@ -87,7 +94,7 @@ export async function importCourseMap(
     if (raced && input.previewed === "new_course") {
       return { status: "preview_outdated" };
     }
-    if (raced) return updateCourse(db, learner, now, raced, read.map);
+    if (raced) return updateCourse(db, learner, now, raced, read.map, input);
     throw error;
   }
 }
@@ -98,9 +105,22 @@ async function updateCourse(
   now: Date,
   existing: { id: string; archived: boolean },
   map: CourseMap,
+  input: CourseMapImportInput,
 ): Promise<CourseMapImportResult> {
-  const applied = await applyCourseUpdate(db, learner, now, existing.id, map);
-  // The Course was deleted after the preview.
+  // Without a preview there is nothing to compare with, and the update goes
+  // through; with one, only the plan the Learner reviewed is applied.
+  const reviewed = input.previewed === "update";
+  const applied = await applyCourseUpdate(
+    db,
+    learner,
+    now,
+    existing.id,
+    map,
+    (changes) =>
+      !reviewed || fingerprintOfChanges(changes) === input.fingerprint,
+  );
+  // The Course was deleted after the preview, or its plan is not the one the
+  // Learner reviewed.
   if (!applied) return { status: "preview_outdated" };
   // An archived Course stays archived and out of the module picker, so its new
   // Modules are not offered to the Journey. They are in the Catalog for when

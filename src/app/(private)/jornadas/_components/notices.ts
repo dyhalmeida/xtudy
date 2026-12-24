@@ -86,6 +86,11 @@ export function describeNotice(
         tone: "error",
         text: "Não encontramos esse curso no seu catálogo. Ele pode ter sido excluído.",
       };
+    case "posicao-invalida":
+      return {
+        tone: "error",
+        text: "Escolha uma posição válida: um número inteiro (ou “fim”). Nada foi movido.",
+      };
     case "titulo-invalido":
       return {
         tone: "error",

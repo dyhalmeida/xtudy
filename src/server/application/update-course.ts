@@ -46,7 +46,9 @@ export type AppliedCourseUpdate = {
  * Re-imports a Course of the Catalog from a newer Course Map, in one
  * transaction. The Course and its Lessons are locked first, so a re-import
  * running at the same time waits, and a Lesson cannot be completed between
- * the moment its completion is read and the moment it is deleted.
+ * the moment its completion is read and the moment it is deleted. Returns
+ * null when the Course is gone or, once the lock is held, when `approves`
+ * rejects the plan: nothing is written then.
  */
 export async function applyCourseUpdate(
   db: Database,
@@ -54,12 +56,14 @@ export async function applyCourseUpdate(
   now: Date,
   courseId: string,
   map: CourseMap,
+  approves: (changes: CourseChanges) => boolean = () => true,
 ): Promise<AppliedCourseUpdate | null> {
   return db.transaction(async (tx) => {
     const snapshot = await readSnapshot(tx, learner, courseId, true);
     // The Course was deleted since it was found.
     if (!snapshot) return null;
     const plan = planCourseUpdate(snapshot, map, now);
+    if (!approves(plan.changes)) return null;
     if (!plan.changes.hasChanges) {
       return { changes: plan.changes, newModules: [] };
     }

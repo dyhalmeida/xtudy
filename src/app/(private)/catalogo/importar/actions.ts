@@ -113,6 +113,7 @@ export async function previewCourseMapFile(
 export async function importCourseMapFile(
   formData: FormData,
   previewed: "new_course" | "update",
+  fingerprint?: string,
 ): Promise<TImportResponse> {
   const { learner, application } = await requireSignedIn();
   const file = await readCourseMapFile(formData);
@@ -120,7 +121,7 @@ export async function importCourseMapFile(
   const result: CourseMapImportResult = await application.importCourseMap(
     learner,
     new Date(),
-    { content: file.content, previewed },
+    { content: file.content, previewed, fingerprint },
   );
   if (result.status === "imported" || result.status === "preview_outdated") {
     return result;
@@ -170,7 +171,9 @@ function trimPreview(
   };
 }
 
-function trimChanges(update: CourseUpdatePreview): TCourseChangesData {
+function trimChanges(
+  update: Omit<CourseUpdatePreview, "fingerprint"> & { fingerprint?: string },
+): TCourseChangesData {
   const changes: CourseChanges = update.changes;
   return {
     courseId: update.courseId,
@@ -180,6 +183,7 @@ function trimChanges(update: CourseUpdatePreview): TCourseChangesData {
     course: changes.course,
     hasChanges: changes.hasChanges,
     groups: groupCourseChanges(changes, LISTED_CHANGES),
+    fingerprint: update.fingerprint,
   };
 }
 

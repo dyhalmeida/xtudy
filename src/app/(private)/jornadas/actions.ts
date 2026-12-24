@@ -156,6 +156,9 @@ export async function movePhase(formData: FormData): Promise<void> {
     toIndex: parsePosition(text(formData, "toIndex")),
   });
   if (result.status === "not_found") to(JOURNEYS_PATH, "nao-encontrada");
+  if (result.status === "invalid_position") {
+    backToJourney(journeyId, "posicao-invalida");
+  }
   redirect(journeyPath(journeyId));
 }
 
@@ -208,6 +211,9 @@ export async function moveModule(formData: FormData): Promise<void> {
     toIndex: parsePosition(text(formData, "toIndex")),
   });
   if (result.status === "not_found") to(JOURNEYS_PATH, "nao-encontrada");
+  if (result.status === "invalid_position") {
+    backToJourney(journeyId, "posicao-invalida");
+  }
   redirect(journeyPath(journeyId));
 }
 

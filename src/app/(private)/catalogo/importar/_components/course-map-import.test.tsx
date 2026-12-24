@@ -141,6 +141,7 @@ describe("CourseMapImport after an import", () => {
 
 const UPDATE = {
   courseId: "course-1",
+  fingerprint: "plan-1",
   title: "Curso Fictício de Astronomia de Bolso",
   completeness: "complete",
   course: {
@@ -269,6 +270,7 @@ describe("CourseMapImport for a Course already in the Catalog", () => {
     expect(actions.importCourseMapFile).toHaveBeenCalledExactlyOnceWith(
       expect.any(FormData),
       "update",
+      "plan-1",
     );
     expect(screen.getByText("1 módulo novo")).toBeInTheDocument();
     expect(actions.addNewModulesToJourney).not.toHaveBeenCalled();
