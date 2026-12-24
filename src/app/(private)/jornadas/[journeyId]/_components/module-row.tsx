@@ -37,7 +37,7 @@ export function ModuleRow({
       <div className="flex min-w-48 flex-1 flex-col gap-0.5">
         <Link
           href={`/catalogo/cursos/${module.courseId}/modulos/${module.id}`}
-          className="w-fit font-medium text-sm hover:underline"
+          className="w-fit font-medium text-sm outline-none hover:underline focus-visible:outline-2 focus-visible:outline-ring"
         >
           {module.title}
         </Link>
@@ -71,7 +71,7 @@ export function ModuleRow({
               id={selectId}
               name="toPhaseId"
               defaultValue={otherPhases[0]?.id}
-              className="h-11 max-w-44 rounded-lg border border-input bg-background px-2 text-sm"
+              className="h-11 max-w-44 cursor-pointer rounded-lg border border-input bg-background px-2 text-sm transition-colors hover:bg-muted"
             >
               {otherPhases.map((other) => (
                 <option key={other.id} value={other.id}>

@@ -80,7 +80,7 @@ export function PhaseCard({
       <div className="flex flex-wrap items-center gap-2">
         <Link
           href={`/jornadas/${journeyId}/fases/${phase.id}/adicionar`}
-          className="inline-flex h-11 items-center gap-1.5 rounded-lg border px-4 font-medium text-sm hover:bg-muted"
+          className="inline-flex h-11 items-center gap-1.5 rounded-lg border px-4 font-medium text-sm outline-none transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
         >
           <PlusIcon aria-hidden="true" className="size-4" />
           Adicionar módulo

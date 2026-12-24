@@ -210,13 +210,13 @@ export function CourseMapImport() {
           </Link>
           <Link
             href="/jornadas"
-            className="inline-flex h-11 items-center rounded-lg px-3 font-medium text-sm hover:bg-muted"
+            className="inline-flex h-11 items-center rounded-lg px-3 font-medium text-sm outline-none transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
           >
             Ver as jornadas
           </Link>
           <Link
             href={`/catalogo/cursos/${state.courseId}`}
-            className="inline-flex h-11 items-center rounded-lg px-3 font-medium text-sm hover:bg-muted"
+            className="inline-flex h-11 items-center rounded-lg px-3 font-medium text-sm outline-none transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
           >
             Ver o curso
           </Link>
@@ -265,7 +265,7 @@ export function CourseMapImport() {
             onClick={(event) => {
               if (isPending) event.preventDefault();
             }}
-            className="inline-flex h-11 items-center rounded-lg px-3 font-medium text-sm hover:bg-muted aria-disabled:pointer-events-none aria-disabled:opacity-50"
+            className="inline-flex h-11 items-center rounded-lg px-3 font-medium text-sm outline-none transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring aria-disabled:pointer-events-none aria-disabled:opacity-50"
           >
             Só manter no catálogo
           </Link>
@@ -327,7 +327,7 @@ export function CourseMapImport() {
           </Button>
           <Link
             href="/catalogo"
-            className="inline-flex h-11 items-center rounded-lg px-3 font-medium text-sm hover:bg-muted"
+            className="inline-flex h-11 items-center rounded-lg px-3 font-medium text-sm outline-none transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
           >
             Cancelar
           </Link>
@@ -350,7 +350,7 @@ export function CourseMapImport() {
             href={`/catalogo/cursos/${state.update.courseId}`}
             className={
               state.update.hasChanges
-                ? "inline-flex h-11 items-center rounded-lg px-3 font-medium text-sm hover:bg-muted"
+                ? "inline-flex h-11 items-center rounded-lg px-3 font-medium text-sm outline-none transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
                 : buttonVariants({ size: "lg", className: "h-11" })
             }
           >
@@ -394,7 +394,7 @@ function NewModulesOffer({
           <li key={module.id}>
             <Link
               href={`/catalogo/cursos/${courseId}/modulos/${module.id}`}
-              className="underline-offset-4 hover:underline"
+              className="underline-offset-4 outline-none hover:underline focus-visible:outline-2 focus-visible:outline-ring"
             >
               {module.title}
             </Link>
@@ -407,7 +407,7 @@ function NewModulesOffer({
             Adicionados numa fase nova da jornada ativa.{" "}
             <Link
               href="/"
-              className="text-accent-foreground underline underline-offset-4"
+              className="text-accent-foreground underline underline-offset-4 outline-none transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
             >
               Ver a jornada
             </Link>

@@ -107,7 +107,7 @@ export function CourseMapPreview({ preview }: ICourseMapPreviewProps) {
             open={openAll || index === 0}
             className="group/section rounded-lg border"
           >
-            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 py-2 outline-none focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 py-2 rounded-lg outline-none transition-colors hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
               <span className="min-w-0 flex-1 font-medium">
                 {section.title ?? "Módulos"}
               </span>

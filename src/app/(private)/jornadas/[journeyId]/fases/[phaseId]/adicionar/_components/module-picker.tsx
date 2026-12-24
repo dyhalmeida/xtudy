@@ -53,7 +53,7 @@ export function ModulePicker({
                   <Link
                     href={`/jornadas/${journey.id}/fases/${phase.id}/adicionar?curso=${item.id}`}
                     aria-current={item.id === course.id ? "page" : undefined}
-                    className="inline-flex min-h-11 items-center rounded-lg border px-4 text-sm hover:bg-muted aria-[current=page]:border-primary aria-[current=page]:bg-accent aria-[current=page]:font-medium"
+                    className="inline-flex min-h-11 items-center rounded-lg border px-4 text-sm outline-none transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring aria-[current=page]:border-primary aria-[current=page]:bg-accent aria-[current=page]:font-medium"
                   >
                     {item.title}
                   </Link>
@@ -147,7 +147,7 @@ export function ModulePicker({
           para adicionar.{" "}
           <Link
             href="/catalogo/importar"
-            className="font-medium text-accent-foreground underline underline-offset-4"
+            className="font-medium text-accent-foreground underline underline-offset-4 outline-none transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
           >
             Importar mapa do curso
           </Link>

@@ -37,7 +37,7 @@ export function CourseOutlineView({ course }: ICourseOutlineProps) {
             href={course.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex min-h-11 w-fit items-center gap-1.5 text-accent-foreground text-sm hover:underline"
+            className="flex min-h-11 w-fit items-center gap-1.5 text-accent-foreground text-sm outline-none hover:underline focus-visible:outline-2 focus-visible:outline-ring"
           >
             Abrir em {course.host}
             <ExternalLinkIcon aria-hidden="true" className="size-4" />
@@ -52,7 +52,7 @@ export function CourseOutlineView({ course }: ICourseOutlineProps) {
             open={openAll || index === 0}
             className="group/section rounded-xl border bg-card"
           >
-            <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-5 py-3 outline-none focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+            <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-5 py-3 rounded-lg outline-none transition-colors hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
               <h2 className="min-w-0 flex-1 font-semibold">
                 {section.title ?? "Módulos"}
               </h2>

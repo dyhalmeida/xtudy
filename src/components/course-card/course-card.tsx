@@ -75,7 +75,7 @@ export function CourseCard({ course, className }: ICourseCardProps) {
       </div>
 
       <details className="group/structure">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg font-medium text-accent-foreground text-sm outline-none focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg font-medium text-accent-foreground text-sm outline-none hover:underline focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
           Ver estrutura
           <ChevronDownIcon
             aria-hidden="true"

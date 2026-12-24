@@ -53,7 +53,7 @@ async function LearnerHome({
         <form action={signOut}>
           <button
             type="submit"
-            className="rounded-md border px-3 py-1.5 font-medium"
+            className="rounded-md border px-3 py-1.5 font-medium outline-none transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
           >
             Sair
           </button>
@@ -67,7 +67,7 @@ async function LearnerHome({
 
       <Link
         href="/jornadas"
-        className="flex min-h-11 w-fit items-center text-accent-foreground text-sm hover:underline"
+        className="flex min-h-11 w-fit items-center text-accent-foreground text-sm outline-none hover:underline focus-visible:outline-2 focus-visible:outline-ring"
       >
         Gerenciar jornadas
       </Link>

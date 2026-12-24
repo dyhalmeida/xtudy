@@ -124,7 +124,7 @@ export function RewardForm({
               />
               <span
                 className={cn(
-                  "flex min-h-11 items-center gap-2 rounded-lg border bg-card px-2 py-1 pr-3 text-sm",
+                  "flex min-h-11 items-center gap-2 rounded-lg border bg-card px-2 py-1 pr-3 text-sm transition-colors hover:bg-muted",
                   "peer-checked:border-ring peer-checked:ring-3 peer-checked:ring-ring/50",
                   "peer-focus-visible:border-ring peer-focus-visible:ring-3 peer-focus-visible:ring-ring/50",
                 )}
@@ -214,8 +214,8 @@ export function RewardForm({
                 />
                 <span
                   className={cn(
-                    "flex min-h-11 items-center rounded-lg border bg-background px-3 text-sm",
-                    "peer-checked:border-ring peer-checked:bg-accent peer-checked:text-accent-foreground",
+                    "flex min-h-11 items-center rounded-lg border bg-background px-3 text-sm transition-colors hover:bg-muted",
+                    "peer-checked:border-ring peer-checked:bg-accent peer-checked:text-accent-foreground peer-checked:hover:bg-accent",
                     "peer-focus-visible:border-ring peer-focus-visible:ring-3 peer-focus-visible:ring-ring/50",
                   )}
                 >
