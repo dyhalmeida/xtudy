@@ -58,8 +58,7 @@ export async function createDefaultJourney(
       tx
         .select({ id: courseSection.id, title: courseSection.title })
         .from(courseSection)
-        .where(eq(courseSection.courseId, found.id))
-        .orderBy(asc(courseSection.position)),
+        .where(eq(courseSection.courseId, found.id)),
       tx
         .select({
           id: courseModule.id,
