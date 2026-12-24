@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 
 import { AppNav, type IAppNavItem } from "@/components/app-nav/app-nav";
+import { Logo } from "@/components/logo/logo";
 import { XpAmount } from "@/components/xp-amount/xp-amount";
 
 import { readLearnerXp } from "./learner-xp";
@@ -39,9 +40,7 @@ export default function PrivateLayout({ children }: LayoutProps<"/">) {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex items-center justify-between border-b px-4 py-3 lg:hidden">
-          <p className="font-heading font-semibold text-lg tracking-tight">
-            Xtudy
-          </p>
+          <Logo className="h-5 w-auto" />
           <p className="flex items-center gap-1.5 text-sm">
             <span className="text-muted-foreground">Saldo</span>
             <XpBalance />

@@ -144,6 +144,19 @@ describe("AppNav sidebar", () => {
     expect(document.documentElement).not.toHaveAttribute(SIDEBAR_ATTRIBUTE);
   });
 
+  it("shows the full logo, and swaps it for the symbol alone on the rail", () => {
+    render(<AppNav xpBalance="760 XP" items={items} />);
+
+    // Both are named "Xtudy". CSS shows one of them, picked by the same
+    // `sidebar-collapsed:` variant as the width, and a hidden one is out of the
+    // accessibility tree. jsdom does not load the CSS, so it sees both.
+    const [full, symbol] = screen.getAllByRole("img", { name: "Xtudy" });
+    expect(full).toHaveAttribute("src", "/brand/xtudy-logo.svg");
+    expect(full).toHaveClass("lg:sidebar-collapsed:hidden");
+    expect(symbol).toHaveClass("hidden", "lg:sidebar-collapsed:block");
+    expect(screen.getAllByRole("img", { name: "Xtudy" })).toHaveLength(2);
+  });
+
   it("keeps each link's name and the current area when collapsed", () => {
     render(<AppNav xpBalance="760 XP" items={items} />);
 
