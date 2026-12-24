@@ -36,7 +36,10 @@ async function openDialog() {
 
 describe("CompleteLessonDialog", () => {
   it("asks before completing, showing the XP and the two days to choose from", async () => {
-    const completion = completionWith(async () => ({ status: "completed" }));
+    const completion = completionWith(async () => ({
+      status: "completed",
+      completedOn: "2026-12-23",
+    }));
     render(<CompleteLessonDialog lesson={LESSON} completion={completion} />);
 
     const dialog = await openDialog();
@@ -52,7 +55,10 @@ describe("CompleteLessonDialog", () => {
   });
 
   it("completes the Lesson for the day the Learner chooses", async () => {
-    const completion = completionWith(async () => ({ status: "completed" }));
+    const completion = completionWith(async () => ({
+      status: "completed",
+      completedOn: "2026-12-23",
+    }));
     render(<CompleteLessonDialog lesson={LESSON} completion={completion} />);
 
     const dialog = await openDialog();

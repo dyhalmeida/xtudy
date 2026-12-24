@@ -32,7 +32,7 @@ export interface IJourneyModule {
   lessons: IJourneyLesson[];
   /**
    * Set when the Lessons are not listed here, which keeps a long Journey
-   * light: the Module shows its totals and a link to where its Lessons are.
+   * light: the Module shows its totals until its Phase loads the Lessons.
    * `lessons` is then empty.
    */
   collapsed?: {
@@ -41,15 +41,14 @@ export interface IJourneyModule {
     totalMinutes: number;
     /** Video time of the completed Lessons. */
     completedMinutes: number;
-    /** Page that lists the Module's Lessons. */
-    href: string;
   };
 }
 
 /** The answer to a request to complete a Lesson. */
 export type TLessonCompletionState =
   | { status: "idle" }
-  | { status: "completed" }
+  /** `completedOn` is the `YYYY-MM-DD` the Lesson Completion counts for. */
+  | { status: "completed"; completedOn: string }
   /** The day changed since the page loaded. */
   | { status: "day_not_allowed" }
   | { status: "lesson_not_found" }
@@ -77,6 +76,12 @@ export interface IJourneyPhase {
   title: string;
   status: TPhaseStatus;
   modules: IJourneyModule[];
+  /**
+   * Set when the Modules are collapsed: where the Phase's Modules, with their
+   * Lessons, load from the first time the Learner opens it. Answers
+   * `{ modules: IJourneyModule[] }`.
+   */
+  lessonsUrl?: string;
 }
 
 export type TLessonProgress = {

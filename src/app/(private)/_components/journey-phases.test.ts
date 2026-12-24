@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ActiveJourney } from "@/server/application/read-active-journey";
-import { toJourneyPhases } from "./journey-phases";
+import { toJourneyModules, toJourneyPhases } from "./journey-phases";
 
 const JOURNEY: ActiveJourney = {
   id: "j",
@@ -84,18 +84,40 @@ describe("toJourneyPhases", () => {
     expect(current?.modules[0]?.courseTitle).toBe("Curso");
   });
 
-  it("collapses the Modules whose Lessons were not loaded, with their progress and a link", () => {
+  it("collapses the Modules whose Lessons were not loaded, with their progress", () => {
     const [done] = toJourneyPhases(JOURNEY);
 
-    expect(done?.modules[0]).toMatchObject({
+    expect(done?.modules[0]).toEqual({
+      id: "m0",
+      title: "Módulo 0",
+      courseTitle: "Curso",
       lessons: [],
       collapsed: {
         lessonCount: 2,
         completedLessons: 2,
         totalMinutes: 3,
         completedMinutes: 3,
-        href: "/catalogo/cursos/c/modulos/m0",
       },
     });
+  });
+
+  it("says where each Phase without Lessons loads them from, and only those", () => {
+    const phases = toJourneyPhases(JOURNEY);
+
+    expect(phases.map((phase) => phase.lessonsUrl)).toEqual([
+      "/api/jornada-ativa/fases/p0/aulas",
+      undefined,
+      "/api/jornada-ativa/fases/p2/aulas",
+    ]);
+  });
+});
+
+describe("toJourneyModules", () => {
+  it("shows a Phase's loaded Modules like the current Phase's", () => {
+    const current = JOURNEY.phases[1];
+
+    expect(toJourneyModules(current?.modules ?? [])).toEqual(
+      toJourneyPhases(JOURNEY)[1]?.modules,
+    );
   });
 });

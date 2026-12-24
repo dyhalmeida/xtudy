@@ -10,9 +10,10 @@ import { LEVEL_REACHED_PARAM } from "./_components/level-reached";
 
 /**
  * Completes a Lesson for the day the Learner chose, from a form with
- * `lessonId` and `studyDay`. A Lesson completed before counts as done: its XP
- * is not awarded again. A completion that reaches a new Career Level
- * redirects to the Journey with that level named.
+ * `lessonId` and `studyDay`, and answers the day the Lesson Completion counts
+ * for. A Lesson completed before counts as done: its XP is not awarded again,
+ * and the answer gives the day it was completed then. A completion that
+ * reaches a new Career Level redirects to the Journey with that level named.
  */
 export async function completeLessonFromJourney(
   _state: TLessonCompletionState,
@@ -40,7 +41,7 @@ export async function completeLessonFromJourney(
 
   // The Lesson, the progress, the current Phase and the XP Balance all change.
   refresh();
-  return { status: "completed" };
+  return { status: "completed", completedOn: result.completion.studyDay };
 }
 
 function textOf(value: FormDataEntryValue | null): string {

@@ -1,4 +1,13 @@
-import { and, asc, eq, exists, inArray, isNull, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  eq,
+  exists,
+  inArray,
+  isNull,
+  type SQL,
+  sql,
+} from "drizzle-orm";
 import type { Database } from "@/server/db/client";
 import {
   course,
@@ -46,7 +55,10 @@ export type JourneyModule = {
   completedVideoDurationSeconds: number;
   /** The Module left the original platform and holds only Archived Lessons. */
   archived: boolean;
-  /** Only the current Phase's Modules carry their Lessons: null for the rest. */
+  /**
+   * Only the current Phase's Modules carry their Lessons in the Active
+   * Journey: null for the rest, which load with `readPhaseLessons`.
+   */
   lessons: JourneyLesson[] | null;
 };
 
@@ -73,8 +85,8 @@ export type ActiveJourney = {
  * The Learner's Active Journey, with its Phases and Modules in order, or null
  * when they have no Journey. Every Module has its Lesson counts and video
  * hours, completed and in total, but only the current Phase's Modules bring
- * their Lessons, so a Journey of thousands of Lessons stays light. The rest
- * load from the Catalog page of the Module when the Learner asks.
+ * their Lessons, so a Journey of thousands of Lessons stays light. The other
+ * Phases load theirs with `readPhaseLessons` when the Learner opens them.
  *
  * Lesson Completions belong to the Lesson, not to a Journey, so a Lesson
  * completed through any Journey shows as completed in all of them.
@@ -168,51 +180,12 @@ export async function readActiveJourney(
         ),
       )
       .groupBy(lesson.moduleId),
-    db
-      .select({
-        phaseId: phaseModule.phaseId,
-        moduleId: lesson.moduleId,
-        id: lesson.id,
-        title: lesson.title,
-        type: lesson.type,
-        url: lesson.url,
-        group: lesson.groupLabel,
-        durationSeconds: lesson.durationSeconds,
-        completedOn: lessonCompletion.studyDay,
-        completedXp: lessonCompletion.xp,
-        archivedAt: lesson.archivedAt,
-      })
-      .from(phaseModule)
-      .innerJoin(lesson, eq(lesson.moduleId, phaseModule.moduleId))
-      .innerJoin(course, eq(course.id, lesson.courseId))
-      .leftJoin(lessonCompletion, completionOfLesson)
-      .where(
-        and(
-          inArray(phaseModule.phaseId, currentPhaseId),
-          eq(course.learnerId, learner.id),
-        ),
-      )
-      .orderBy(asc(lesson.position)),
+    selectLessonRows(db, learner, inArray(phaseModule.phaseId, currentPhaseId)),
   ]);
   // The current Phase has an incomplete Lesson, so it always brings Lessons.
   const currentPhase = lessonRows[0]?.phaseId ?? null;
 
-  const lessonsOfModule = new Map<string, JourneyLesson[]>();
-  for (const {
-    phaseId: _,
-    moduleId,
-    completedXp,
-    archivedAt,
-    ...row
-  } of lessonRows) {
-    const list = lessonsOfModule.get(moduleId) ?? [];
-    list.push({
-      ...row,
-      xp: completedXp ?? lessonReward(row).xp,
-      archived: archivedAt !== null,
-    });
-    lessonsOfModule.set(moduleId, list);
-  }
+  const lessonsOfModule = groupLessonsByModule(lessonRows);
   const totalsOfModule = new Map(totals.map((row) => [row.moduleId, row]));
   const modulesOfPhase = new Map<string, JourneyModule[]>();
   for (const { phaseId, ...row } of moduleRows) {
@@ -250,6 +223,69 @@ export async function readActiveJourney(
       };
     }),
   };
+}
+
+/**
+ * The Lessons of the Modules in the Phases that `phaseCondition` selects, in
+ * order, with the Learner's Lesson Completions. Courses are matched to the
+ * Learner, so another Learner's Lessons never come through a Journey.
+ */
+export function selectLessonRows(
+  db: Database,
+  learner: Learner,
+  phaseCondition: SQL,
+) {
+  return db
+    .select({
+      phaseId: phaseModule.phaseId,
+      moduleId: lesson.moduleId,
+      id: lesson.id,
+      title: lesson.title,
+      type: lesson.type,
+      url: lesson.url,
+      group: lesson.groupLabel,
+      durationSeconds: lesson.durationSeconds,
+      completedOn: lessonCompletion.studyDay,
+      completedXp: lessonCompletion.xp,
+      archivedAt: lesson.archivedAt,
+    })
+    .from(phaseModule)
+    .innerJoin(lesson, eq(lesson.moduleId, phaseModule.moduleId))
+    .innerJoin(course, eq(course.id, lesson.courseId))
+    .leftJoin(
+      lessonCompletion,
+      and(
+        eq(lessonCompletion.lessonId, lesson.id),
+        eq(lessonCompletion.learnerId, learner.id),
+      ),
+    )
+    .where(and(phaseCondition, eq(course.learnerId, learner.id)))
+    .orderBy(asc(lesson.position));
+}
+
+type LessonRow = Awaited<ReturnType<typeof selectLessonRows>>[number];
+
+/** Lesson rows as Journey Lessons, grouped by Module, in their order. */
+export function groupLessonsByModule(
+  rows: LessonRow[],
+): Map<string, JourneyLesson[]> {
+  const lessonsOfModule = new Map<string, JourneyLesson[]>();
+  for (const {
+    phaseId: _,
+    moduleId,
+    completedXp,
+    archivedAt,
+    ...row
+  } of rows) {
+    const list = lessonsOfModule.get(moduleId) ?? [];
+    list.push({
+      ...row,
+      xp: completedXp ?? lessonReward(row).xp,
+      archived: archivedAt !== null,
+    });
+    lessonsOfModule.set(moduleId, list);
+  }
+  return lessonsOfModule;
 }
 
 function sum<T>(items: T[], value: (item: T) => number): number {

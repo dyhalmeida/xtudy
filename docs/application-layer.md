@@ -32,6 +32,8 @@ export async function completeLesson(formData: FormData): Promise<void> {
 }
 ```
 
+A Route Handler that the browser fetches, such as `src/app/api/jornada-ativa/fases/[phaseId]/aulas/route.ts`, calls `getSignedIn()` instead and answers 401 for a visitor, since a redirect to the sign-in page means nothing to `fetch`.
+
 Session reads happen at request time, so with Cache Components the component that calls `requireSignedIn()` sits behind a `<Suspense>` boundary (see `src/app/(private)/page.tsx`).
 
 ## Adding an operation
