@@ -44,10 +44,11 @@ export type AppliedCourseUpdate = {
 
 /**
  * Re-imports a Course of the Catalog from a newer Course Map, in one
- * transaction. Returns null when the Course is gone or, once the lock is
- * held, when `approves` rejects the plan: nothing is written then. The Course and its Lessons are locked first, so a re-import
+ * transaction. The Course and its Lessons are locked first, so a re-import
  * running at the same time waits, and a Lesson cannot be completed between
- * the moment its completion is read and the moment it is deleted.
+ * the moment its completion is read and the moment it is deleted. Returns
+ * null when the Course is gone or, once the lock is held, when `approves`
+ * rejects the plan: nothing is written then.
  */
 export async function applyCourseUpdate(
   db: Database,

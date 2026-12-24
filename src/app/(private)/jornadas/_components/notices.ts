@@ -89,7 +89,7 @@ export function describeNotice(
     case "posicao-invalida":
       return {
         tone: "error",
-        text: "Escolha uma posição válida: um número inteiro a partir de 0 (ou “fim”). Nada foi movido.",
+        text: "Escolha uma posição válida: um número inteiro (ou “fim”). Nada foi movido.",
       };
     case "titulo-invalido":
       return {
